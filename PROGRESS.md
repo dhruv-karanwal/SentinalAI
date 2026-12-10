@@ -42,9 +42,9 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 - Running in the user's Terminal panel: WSL keep-alive and `live-ingest`; API + console on 8000 / 5173.
 - Teammate: setup prompt shared (agent 4.14.11, manager 192.168.1.3, password sent privately); agent
   not enrolled yet. Check with `wsl -d Ubuntu -u root /var/ossec/bin/agent_control -l`.
-- **Waiting for the user:** WSL mirrored mode is the leading suspect for a blue screen at 20:44 (0x9F)
-  and for Windows refusing some localhost ports (CLAUDE.md gotchas). Proposed: NAT mode + portproxy
-  1514/1515 (admin script), then confirm the teammate's IP reaches `agent.ip`. Branch not pushed, no PR.
+- **User decision 2026-12-10: keep mirrored mode for now.** It is the leading suspect for a blue screen at 20:44 (0x9F)
+  and for Windows refusing some localhost ports (CLAUDE.md gotchas). Fallback: NAT mode + portproxy
+  1514/1515 (admin script) if it causes trouble again. Branch not pushed, no PR.
 
 ## Done
 - Explain agent decisions (`phase3/wave-i-xai`, 2026-12-10, user's go; pilot untouched): Study page
