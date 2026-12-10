@@ -252,3 +252,12 @@ def test_agent_entity_ignores_missing_or_non_text_names() -> None:
     assert tr.entities(mk("a", 0, host=None, raw={"agent": {"id": "001"}}), agent=True) == []
     assert tr.entities(mk("a", 0, host=None, raw={"agent": "x"}), agent=True) == []
     assert tr.entities(mk("a", 0, host=None, raw={"agent": {"name": 5}}), agent=True) == []
+
+
+def test_correlation_explains_agent_links_on_the_live_source() -> None:
+    agent = {"agent": {"id": "001", "name": "teammate-laptop"}}
+    members = [mk("a", 0, host=None, raw=agent), mk("b", 30, host=None, raw=agent)]
+    (inc,) = tr.build_incidents(members, "live", tr.TriageConfig(agent_entity=True))
+    corr = inc["detail"]["correlation"]
+    assert corr["linked_by"] == {"agent": 1} and corr["links"] == 1
+    assert "machine teammate-laptop" in corr["reason"] and "None" not in corr["reason"]

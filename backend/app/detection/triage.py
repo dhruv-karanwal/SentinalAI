@@ -257,7 +257,7 @@ def correlation(members: list[Alert], config: TriageConfig, segment: tuple[int, 
     unrelated activity against one host); ``moderate`` otherwise; ``single alert`` for one.
     """
     n = len(members)
-    ents = [set(entities(a)) for a in members]
+    ents = [set(entities(a, config.agent_entity)) for a in members]
     sources = sorted({e.split(":", 1)[1] for es in ents for e in es if e.startswith("ip:")})
     carriers: dict[str, list[int]] = {}
     for i, es in enumerate(ents):
@@ -292,15 +292,19 @@ def correlation(members: list[Alert], config: TriageConfig, segment: tuple[int, 
         host_e = max((e for e in carriers if e.startswith("host:")), key=lambda e: (len(carriers[e]), e),
                      default=None)
         host = host_e.split(":", 1)[1] if host_e else None
+        agent_e = max((e for e in carriers if e.startswith("agent:")), key=lambda e: (len(carriers[e]), e),
+                      default=None)
+        # live source: alerts often carry only the Wazuh agent name, no host IP
+        place = f"host {host}" if host else f"machine {agent_e.split(':', 1)[1]}" if agent_e else "shared entities"
         if "ip" not in linked_by and len(sources) >= 2:
             strength = "weak"
             apart = f", at most {max_gap:.0f} s apart" if max_gap is not None else ""
-            reason = (f"Linked only through host {host} ({len(links)} link{'s' if len(links) != 1 else ''}{apart}); "
+            reason = (f"Linked only through {place} ({len(links)} link{'s' if len(links) != 1 else ''}{apart}); "
                       f"the alerts come from {len(sources)} different source IPs, so they may be unrelated "
                       "activity against the same host.")
         elif "ip" not in linked_by and not sources:
             strength = "moderate"
-            reason = (f"Linked through host {host}{gap_text}; no source IP recorded, so a single attacker "
+            reason = (f"Linked through {place}{gap_text}; no source IP recorded, so a single attacker "
                       "cannot be confirmed.")
         else:
             strength = "moderate"
@@ -313,7 +317,7 @@ def correlation(members: list[Alert], config: TriageConfig, segment: tuple[int, 
             "shared_indicators": shared, "source_ips": sources,
             "max_link_gap_seconds": max_gap, "gap_limit_seconds": config.gap_seconds,
             "cross_detector_links": sum(1 for _, _, x in links if x),
-            "method": "union-find over exact host / source-IP matches within the gap",
+            "method": "union-find over exact host / source-IP (/ agent name on the live source) matches within the gap",
             "confidence_note": CONFIDENCE_NOTE}
 
 
