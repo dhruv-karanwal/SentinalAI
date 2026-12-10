@@ -41,8 +41,10 @@ src/lib/                pure logic with tests: format, virtual (windowing), bins
                         scale (scales, ticks, bins), graph (force layout + graph.fixture.json + placeLabels),
                         contrast (WCAG + CVD simulation + OKLab), study, explain (glossary search, whatHappened, incident labels, folded runs),
                         motion (easing, stepper), chat (reducer, focus trap, error notes, storage),
-                        nav (rail groups, palette ranking), flow (About pipeline marks); guard.test.ts = style guard
-src/content/            glossary.ts (the ONE glossary: Term tooltips, About, chat fallback) and about.ts
+                        nav (rail groups, palette ranking), flow (About pipeline marks), arch (About architecture canvas geometry), live (live source:
+                        label, poll interval, new-alert count, which screens reload themselves), alertExplain ("What this
+                        alert means": fixed rules over rule.groups and the record's fields); guard.test.ts = style guard
+src/content/            glossary.ts (the ONE glossary: Term tooltips, About, chat fallback), architecture.ts (About canvas nodes / edges) and about.ts
                         (pipeline stages, study question, screen guide, limits, tour stops, suggested questions)
 src/charts/             SVG charts: ChartFrame (question, legend, tooltip, hidden table), TimeBars, Bars
                         (HBars, StackedHBars, DotPairs, MiniBar), Attack (HeatStrip, ChainStrip, Lanes), EntityGraph
@@ -50,7 +52,7 @@ src/components/         DataTable, SplitPane, TimeStrip (canvas), EvidencePane, 
                         AlertRunsTable (folded repeats), CommandPalette (Ctrl+K: search, navigation, actions),
                         GlobalSearch, Notifications, Term (+ Explain), Tour, HelpChat (floating button + panel),
                         motion (Reveal, useSeen, DrawOnView), narrow (phone-width columns), about/ (MiniView,
-                        PipelineFlow, StudyDiagram, VerifierDemo)
+                        PipelineFlow, ArchitectureFlow, StudyDiagram, VerifierDemo)
 src/screens/            About, Overview, Incidents, Alerts, Approvals, Reports, Ask, Executive, Study, Audit, Users,
                         Entity, Settings (+ SecurityNotes), ErrorPage, SignIn
 src/App.tsx             shell (top bar, rail), global shortcuts, toasts, ScreenBoundary
@@ -124,6 +126,16 @@ scripts/shots.mjs       DevTools-protocol screenshot runner (no dependency)
 - The chat's open state, size and last 40 messages are in `sessionStorage` (`sentinel.chat`).
 - Study shows one prompt revision per study part (`prompt_revision` from `/study/results`, latest by
   `lib/study.ts` `latestRevision`, same order as the backend `study-stats`); never pool revisions in a chart.
+- **Live source** (wave J): scenario `live` gets a Live tag and "live Wazuh agents" in the top bar
+  (`lib/live.ts` `sourceOf`); every other source says "dataset replay". While it is chosen, `App.tsx`
+  re-reads `/scenarios` every `LIVE_POLL_MS`; Overview and Executive reload themselves on new alerts,
+  work screens show "+N new · Refresh" so a selection is never yanked away. Text that says "replayed"
+  on a data screen must follow `isLive`. Alerts has a "Machine (Wazuh agent)" facet and filter (`agent`) and one
+  "Machine / host" column (agent name, else host IP; `machineTitle` gives both on hover) so the Rule column keeps its room.
+- **"What this alert means"** (first block of `EvidencePane`): `lib/alertExplain.ts` reads Wazuh `rule.groups`, the
+  rule id, the detector and the record's own fields (SCA check / rationale / remediation, rootcheck file, package,
+  Windows logon type and NTSTATUS code from Microsoft's 4625 tables, source IP, URL). Fixed rules, never the model;
+  missing fields are left out; unknown codes stay codes. Swept over every live and russellmitchell alert (no crash).
 - Demo mode (`sentinel.demo`, on unless set to 0), the Overview detail tab (`sentinel.overview.tab`) and
   the collapsed rail (`sentinel.rail`) are also in `localStorage`.
 

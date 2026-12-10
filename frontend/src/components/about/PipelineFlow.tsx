@@ -22,7 +22,7 @@ export function flowDetectors(overview: Overview | null): string[] {
   return interleave(shareSplit(counts, N));
 }
 
-function tokenMs(name: string): number {
+export function tokenMs(name: string): number {
   try {
     return parseMs(getComputedStyle(document.documentElement).getPropertyValue(name));
   } catch {

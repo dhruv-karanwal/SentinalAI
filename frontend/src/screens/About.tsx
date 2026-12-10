@@ -1,12 +1,13 @@
 // About (DESIGN.md 7): the product page, and the landing page in Professor demo mode. Sections in
 // order, with a sticky section nav that follows the scroll position: hero (one sentence, one line,
-// a live mini-view of the product), how it works (the pipeline flow, plays once), the study
+// a live mini-view of the product), how it works (the pipeline flow, plays once), the architecture (node canvas, one run), the study
 // (interactive diagram), the verifier demo (labelled SAMPLE), features by category, the honest
 // results status and limits, the glossary. Every number comes from the API.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { api, can, type ApiError, type StudyResults } from '../api.ts';
+import { ArchitectureFlow } from '../components/about/ArchitectureFlow.tsx';
 import { MiniView } from '../components/about/MiniView.tsx';
 import { PipelineFlow } from '../components/about/PipelineFlow.tsx';
 import { StudyDiagram } from '../components/about/StudyDiagram.tsx';
@@ -25,6 +26,7 @@ import { activeSection, prefersReducedMotion } from '../lib/motion.ts';
 const SECTIONS = [
   ['ab-hero', 'Start'],
   ['ab-how', 'How it works'],
+  ['ab-arch', 'Architecture'],
   ['ab-study', 'The study'],
   ['ab-verify', 'The verifier'],
   ['ab-features', 'Features'],
@@ -120,6 +122,12 @@ export function AboutScreen({ onTour }: { onTour: () => void }) {
             <Section id="ab-how" title="How it works" description="Five stages, each a real part of the code. Select a stage to open it.">
               <p className="ab-body">{PROBLEM}</p>
               <PipelineFlow overview={o} />
+            </Section>
+          </Reveal>
+
+          <Reveal>
+            <Section id="ab-arch" title="System architecture" description="Every part of the platform, wired the way data moves. It runs once when you reach it; select a part to see the code behind it.">
+              <ArchitectureFlow overview={o} scenario={scenario} />
             </Section>
           </Reveal>
 

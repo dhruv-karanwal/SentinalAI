@@ -161,6 +161,15 @@ def test_query_facets_export_agree(client: TestClient) -> None:  # noqa: F811
     ex = client.get("/alerts/query?scenario=synthetic&limit=2", headers=token(client, Role.EXECUTIVE)).json()
     assert all("record" not in a for a in ex["alerts"])
     assert client.get("/alerts/query?scenario=synthetic&since=notatime", headers=h).status_code == 422
+    # agent (which machine): facet, row field and filter on every alert route
+    facets = client.get("/alerts/facets?scenario=synthetic", headers=h).json()["facets"]
+    assert "agent" in facets and "agent" in q["alerts"][0]
+    agents = [v["value"] for v in facets["agent"]["values"] if v["value"] != "none"]
+    if agents:
+        one = client.get(f"/alerts/query?scenario=synthetic&agent={agents[0]}&limit=500", headers=h).json()
+        assert one["total"] > 0 and all(a["agent"] == agents[0] for a in one["alerts"])
+    nobody = client.get("/alerts/runs?scenario=synthetic&agent=no-such-machine", headers=h).json()
+    assert nobody["total_alerts"] == 0
 
 
 def test_incident_analysis_entity_and_search(client: TestClient, services: Services) -> None:  # noqa: F811
@@ -266,3 +275,32 @@ def test_report_carries_charts_and_pdf_draws_them(client: TestClient, services: 
     assert with_charts.startswith(b"%PDF") and len(with_charts) > len(without)
     for word in LABEL_WORDS:
         assert word not in json.dumps(body)
+
+
+# ---- agent (wave J: which machine an alert came from) ----------------------------------------------
+
+def test_agent_comes_from_the_raw_wazuh_record_and_is_a_facet_and_filter() -> None:
+    def row(aid: str, ts: str, agent: object) -> dict[str, object]:
+        return {"alert_id": aid, "ts": ts, "detector": "wazuh", "rule_id": "60122", "severity": 5,
+                "host_ip": None, "record": {"raw_alert": {"agent": agent}}, "enrichment": {}}
+    facts = [an.fact_from_row(row("x1", "2026-12-10T10:00:00Z", {"name": "teammate-laptop"})),
+             an.fact_from_row(row("x2", "2026-12-10T10:00:01Z", {"name": "Dhruv"})),
+             an.fact_from_row(row("x3", "2026-12-10T10:00:02Z", {"id": "003"})),
+             an.fact_from_row(row("x4", "2026-12-10T10:00:03Z", "not a dict"))]
+    assert [f.agent for f in facts] == ["teammate-laptop", "Dhruv", None, None]
+    idx = an.AlertIndex("live", facts)
+    values = {v["value"]: v["count"] for v in idx.facets(an.AlertFilter())["agent"]["values"]}
+    assert values == {"teammate-laptop": 1, "Dhruv": 1, "none": 2}
+    assert [f.alert_id for f in idx.select(an.AlertFilter(agent="teammate-laptop"))] == ["x1"]
+    assert facts[0].export_row()["agent"] == "teammate-laptop" and "agent" in an.EXPORT_COLUMNS
+    # facts built without an agent (AIT-ADS replay rows in older tests) still work
+    assert fact(1, 0).agent is None
+
+
+def test_runs_keep_machines_apart_and_carry_the_agent() -> None:
+    a = an.Fact(alert_id="a", ts=0, detector="wazuh", kind="event", rule_id="1", rule_name="r", severity=3,
+                host=None, src=None, techniques=(), duplicate=False, ioc=None, agent="one")
+    b = an.Fact(alert_id="b", ts=1, detector="wazuh", kind="event", rule_id="1", rule_name="r", severity=3,
+                host=None, src=None, techniques=(), duplicate=False, ioc=None, agent="two")
+    runs = an.alert_runs([a, b])
+    assert [r["agent"] for r in runs] == ["one", "two"]

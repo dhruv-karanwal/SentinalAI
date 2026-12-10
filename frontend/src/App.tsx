@@ -31,6 +31,7 @@ import { SecurityNotes, SettingsScreen } from './screens/Settings.tsx';
 import { SignIn } from './screens/SignIn.tsx';
 import { StudyScreen } from './screens/Study.tsx';
 import { UsersScreen } from './screens/Users.tsx';
+import { autoRefreshes, isLive, LIVE_POLL_MS, newAlerts, sourceOf } from './lib/live.ts';
 
 export const VERSION = '0.2.0';
 
@@ -206,6 +207,29 @@ export function App() {
     if (!list) return;
     if (list.length > 0 && !list.some((s) => s.scenario === scenario)) setScenario(list[0]!.scenario);
   }, [scenarios.data, scenario]);
+
+  // Live source: re-read the stored count; dashboards reload themselves, work screens offer a button.
+  const live = isLive(scenario);
+  const storedNow = scenarios.data?.scenarios.find((s) => s.scenario === scenario)?.alerts ?? null;
+  const [seenAlerts, setSeenAlerts] = useState<number | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const freshAlerts = live && storedNow !== null ? newAlerts(seenAlerts, storedNow) : 0;
+  const refreshScreen = useCallback(() => {
+    setSeenAlerts(storedNow);
+    setRefreshKey((k) => k + 1);
+  }, [storedNow]);
+  useEffect(() => setSeenAlerts(null), [scenario]);
+  useEffect(() => {
+    if (seenAlerts === null && storedNow !== null) setSeenAlerts(storedNow);
+  }, [seenAlerts, storedNow]);
+  useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(scenarios.reload, LIVE_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [live, scenarios.reload]);
+  useEffect(() => {
+    if (freshAlerts > 0 && autoRefreshes(route.path)) refreshScreen();
+  }, [freshAlerts, route.path, refreshScreen]);
 
   const chooseScenario = (value: string) => {
     setScenario(value);
@@ -412,9 +436,19 @@ export function App() {
         {scenarios.data?.scenarios.length === 0 && <option value="">no stored alerts</option>}
       </select>
       {scenarioRow && (
-        <span className="tb-source-meta" title="Alerts are replayed from the AIT-ADS dataset (dev scenarios). Nothing here is live traffic.">
-          {fmtInt(scenarioRow.alerts)} alerts · dataset replay
+        <span className="tb-source-meta" title={sourceOf(scenario).note}>
+          {live && (
+            <span className="tag" data-tone="open">
+              Live
+            </span>
+          )}{' '}
+          {fmtInt(scenarioRow.alerts)} alerts · {sourceOf(scenario).label}
         </span>
+      )}
+      {freshAlerts > 0 && (
+        <button type="button" className="btn ghost" onClick={refreshScreen} title="Reload this screen with the alerts stored since it opened">
+          +{fmtInt(freshAlerts)} new · Refresh
+        </button>
       )}
       {scenarios.error && <span className="field-error">data sources: {scenarios.error.status || 'API unreachable'}</span>}
     </div>
@@ -576,7 +610,7 @@ export function App() {
               </div>
               <div>
                 <dt>Data</dt>
-                <dd>AIT-ADS replay{scenario ? `, ${scenario}` : ''} ({scenarioKind(scenario)})</dd>
+                <dd>{live ? 'Live Wazuh agents (no ground truth)' : `AIT-ADS replay${scenario ? `, ${scenario}` : ''} (${scenarioKind(scenario)})`}</dd>
               </div>
               <div>
                 <dt>API</dt>
@@ -606,7 +640,7 @@ export function App() {
         </nav>
         <main className="main" id="main" tabIndex={-1}>
           <ScreenBoundary resetKey={`${route.path}|${scenario}`}>
-            <div className="screen-enter" key={route.path}>
+            <div className="screen-enter" key={`${route.path}|${refreshKey}`}>
               {screen}
             </div>
           </ScreenBoundary>
@@ -646,7 +680,7 @@ export function App() {
               ))}
             </dl>
           </section>
-          <p className="help-note">All data is a replay of the AIT-ADS dev scenarios. The console shows platform outputs (alerts, incidents, reports, approvals); it shows no labels.</p>
+          <p className="help-note">Data is a replay of the AIT-ADS dev scenarios, or, under the source <span className="mono">live</span>, alerts from Wazuh agents on consenting teammates&rsquo; laptops (no ground truth). The console shows platform outputs (alerts, incidents, reports, approvals); it shows no labels.</p>
         </Dialog>
       )}
     </AppContext.Provider>

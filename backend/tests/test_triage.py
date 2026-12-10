@@ -231,3 +231,33 @@ def test_summary_describes_the_largest_incident() -> None:
     assert big["size"] == 40 and big["span_seconds"] == 7800.0
     assert big["entities"] == ["host:10.0.0.5"] and big["detectors"] == {"wazuh": 40}
     assert s["chains_split"] == 0
+
+
+def test_agent_entity_is_opt_in_and_groups_one_laptops_alerts() -> None:
+    agent = {"agent": {"id": "001", "name": "teammate-laptop"}}
+    alerts = [mk("a", 0, host=None, raw=agent), mk("b", 60, host=None, raw=agent),
+              mk("c", 61, host=None, raw={"agent": {"id": "002", "name": "other"}})]
+    # default (dev scenarios, B3 numbers): no agent entity, so alerts without an IP stay apart
+    assert tr.entities(alerts[0]) == []
+    assert len(tr.build_incidents(alerts, "synthetic", tr.TriageConfig())) == 3
+    on = tr.TriageConfig(agent_entity=True)
+    assert tr.entities(alerts[0], agent=True) == ["agent:teammate-laptop"]
+    incs = tr.build_incidents(alerts, "synthetic", on)
+    assert sorted(sorted(i["alert_ids"]) for i in incs) == [["a", "b"], ["c"]]
+    assert incs[0]["detail"]["entities"] == ["agent:teammate-laptop"]
+    assert tr.TriageConfig(agent_entity=True, entity_gap_seconds={"agent": 600}).entity_gap_seconds == {"agent": 600}
+
+
+def test_agent_entity_ignores_missing_or_non_text_names() -> None:
+    assert tr.entities(mk("a", 0, host=None, raw={"agent": {"id": "001"}}), agent=True) == []
+    assert tr.entities(mk("a", 0, host=None, raw={"agent": "x"}), agent=True) == []
+    assert tr.entities(mk("a", 0, host=None, raw={"agent": {"name": 5}}), agent=True) == []
+
+
+def test_correlation_explains_agent_links_on_the_live_source() -> None:
+    agent = {"agent": {"id": "001", "name": "teammate-laptop"}}
+    members = [mk("a", 0, host=None, raw=agent), mk("b", 30, host=None, raw=agent)]
+    (inc,) = tr.build_incidents(members, "live", tr.TriageConfig(agent_entity=True))
+    corr = inc["detail"]["correlation"]
+    assert corr["linked_by"] == {"agent": 1} and corr["links"] == 1
+    assert "machine teammate-laptop" in corr["reason"] and "None" not in corr["reason"]

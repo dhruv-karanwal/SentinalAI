@@ -73,7 +73,7 @@ from app.storage.repository import Repository
 
 DEFAULT_GAP_SECONDS = 300
 DEFAULT_MAX_SPAN_SECONDS = 3600
-ENTITY_KINDS = ("host", "ip")
+ENTITY_KINDS = ("host", "ip", "agent")
 LEVEL_ORDER = ("none", "low", "medium", "high")
 
 
@@ -83,6 +83,9 @@ class TriageConfig:
     selection: AlertSelection = field(default=DEFAULT_EVALUATION_SELECTION)
     max_span_seconds: int | None = DEFAULT_MAX_SPAN_SECONDS
     entity_gap_seconds: Mapping[str, int] = field(default_factory=dict)
+    # Wazuh agent name as an entity (live source: many agent alerts carry no IP). Off by default so the
+    # dev scenarios' incidents (B3 numbers) are unchanged.
+    agent_entity: bool = False
 
     def __post_init__(self) -> None:
         if self.gap_seconds < 1:
@@ -121,13 +124,17 @@ def _src_ip(alert: Alert) -> str | None:
     return str(value) if value not in (None, "") else None
 
 
-def entities(alert: Alert) -> list[str]:
+def entities(alert: Alert, agent: bool = False) -> list[str]:
     out = []
     if alert.host_ip is not None:
         out.append(f"host:{alert.host_ip}")
     src = _src_ip(alert)
     if src is not None:
         out.append(f"ip:{src}")
+    info = alert.raw_alert.get("agent") if agent else None
+    name = info.get("name") if isinstance(info, dict) else None
+    if isinstance(name, str) and name.strip():
+        out.append(f"agent:{name.strip()}")
     return out
 
 
@@ -136,7 +143,7 @@ def _time_key(alert: Alert) -> tuple[Any, ...]:
 
 
 def group_alerts(alerts: Iterable[Alert], gap_seconds: int,
-                 entity_gaps: Mapping[str, int] | None = None) -> list[list[Alert]]:
+                 entity_gaps: Mapping[str, int] | None = None, agent: bool = False) -> list[list[Alert]]:
     entity_gaps = entity_gaps or {}
     items = sorted(alerts, key=_time_key)
     parent = list(range(len(items)))
@@ -149,7 +156,7 @@ def group_alerts(alerts: Iterable[Alert], gap_seconds: int,
 
     by_entity: dict[str, list[int]] = {}
     for i, a in enumerate(items):
-        for e in entities(a):
+        for e in entities(a, agent):
             by_entity.setdefault(e, []).append(i)
     for entity, idx in by_entity.items():  # already time-ordered
         limit = entity_gaps.get(entity.split(":", 1)[0], gap_seconds)
@@ -250,7 +257,7 @@ def correlation(members: list[Alert], config: TriageConfig, segment: tuple[int, 
     unrelated activity against one host); ``moderate`` otherwise; ``single alert`` for one.
     """
     n = len(members)
-    ents = [set(entities(a)) for a in members]
+    ents = [set(entities(a, config.agent_entity)) for a in members]
     sources = sorted({e.split(":", 1)[1] for es in ents for e in es if e.startswith("ip:")})
     carriers: dict[str, list[int]] = {}
     for i, es in enumerate(ents):
@@ -285,15 +292,19 @@ def correlation(members: list[Alert], config: TriageConfig, segment: tuple[int, 
         host_e = max((e for e in carriers if e.startswith("host:")), key=lambda e: (len(carriers[e]), e),
                      default=None)
         host = host_e.split(":", 1)[1] if host_e else None
+        agent_e = max((e for e in carriers if e.startswith("agent:")), key=lambda e: (len(carriers[e]), e),
+                      default=None)
+        # live source: alerts often carry only the Wazuh agent name, no host IP
+        place = f"host {host}" if host else f"machine {agent_e.split(':', 1)[1]}" if agent_e else "shared entities"
         if "ip" not in linked_by and len(sources) >= 2:
             strength = "weak"
             apart = f", at most {max_gap:.0f} s apart" if max_gap is not None else ""
-            reason = (f"Linked only through host {host} ({len(links)} link{'s' if len(links) != 1 else ''}{apart}); "
+            reason = (f"Linked only through {place} ({len(links)} link{'s' if len(links) != 1 else ''}{apart}); "
                       f"the alerts come from {len(sources)} different source IPs, so they may be unrelated "
                       "activity against the same host.")
         elif "ip" not in linked_by and not sources:
             strength = "moderate"
-            reason = (f"Linked through host {host}{gap_text}; no source IP recorded, so a single attacker "
+            reason = (f"Linked through {place}{gap_text}; no source IP recorded, so a single attacker "
                       "cannot be confirmed.")
         else:
             strength = "moderate"
@@ -306,7 +317,7 @@ def correlation(members: list[Alert], config: TriageConfig, segment: tuple[int, 
             "shared_indicators": shared, "source_ips": sources,
             "max_link_gap_seconds": max_gap, "gap_limit_seconds": config.gap_seconds,
             "cross_detector_links": sum(1 for _, _, x in links if x),
-            "method": "union-find over exact host / source-IP matches within the gap",
+            "method": "union-find over exact host / source-IP (/ agent name on the live source) matches within the gap",
             "confidence_note": CONFIDENCE_NOTE}
 
 
@@ -321,7 +332,7 @@ def build_incidents(alerts: Iterable[Alert], scenario: str, config: TriageConfig
             excluded += 1
     out = []
     segmented: list[tuple[str, int, int, list[Alert]]] = []
-    for component in group_alerts(kept, config.gap_seconds, config.entity_gap_seconds):
+    for component in group_alerts(kept, config.gap_seconds, config.entity_gap_seconds, config.agent_entity):
         chain = incident_id(scenario, (a.alert_id for a in component)).replace("inc-", "chain-", 1)
         parts = split_by_span(component, config.max_span_seconds)
         segmented.extend((chain, k + 1, len(parts), part) for k, part in enumerate(parts))
@@ -340,7 +351,7 @@ def build_incidents(alerts: Iterable[Alert], scenario: str, config: TriageConfig
                 "chain_id": chain, "segment": [k, n],
                 "correlation": correlation(members, config, (k, n)),
                 "detectors": dict(sorted(Counter(a.detector.value for a in members).items())),
-                "entities": sorted({e for a in members for e in entities(a)}),
+                "entities": sorted({e for a in members for e in entities(a, config.agent_entity)}),
                 "excluded_by_selection": excluded,
                 "timeline": [{"ts": a.timestamp.isoformat(), "alert_id": a.alert_id,
                               "detector": a.detector.value, "rule_id": a.rule_id,

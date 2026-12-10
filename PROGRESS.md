@@ -3,7 +3,7 @@
 Read this first every session; update it in every commit that changes project state.
 Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 
-**Last update:** 2026-11-15, branch `claude/amazing-edison-ns3q8m` (fix 3, m5-v4; demo PR #22 merged).
+**Last update:** 2026-12-11, branch `phase3/wave-j-live` (live ingestion working on this laptop; main merged in with PRs #23-#25; WSL networking decision pending).
 
 ## Demo (2026-11-16)
 - Follow `DEMO.md`. Cold start walked end to end on 2026-11-15: 7 steps ok, 0 console errors, chat
@@ -76,6 +76,38 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
   wave-c-v2 (hash pinned by a test). pytest 525 passed, 12 skipped (cloud container: no real data);
   mypy clean (90 files). **Next:** dev re-pilot on m5-v4 on the Windows machine (resume command in
   `docs/session-notes.md`, "Prompt fix 3"), then re-gate with `--prompt-version m5-v4`. No freeze.
+
+## About: system architecture canvas (2026-12-10, user's request)
+- About page section "System architecture": n8n-style node canvas of the 16 real parts (`ArchitectureFlow.tsx`,
+  `content/architecture.ts`, `lib/arch.ts` + test), one animated run on first view, Replay, tile inspector,
+  live counts from `/overview`; list below 700 px. Frontend tests 99 pass, typecheck and build clean.
+
+## In progress: live ingestion (`phase3/wave-j-live`, 2026-12-10, user's go; pilot untouched)
+- Wazuh agent on a teammate's laptop (with their written consent) -> Wazuh manager in WSL Ubuntu ->
+  `live-ingest` -> scenario `live` in the console. No ground truth: demo only, never study data.
+- Done: `app/platform/live.py` + CLI, 5 tests (543 passed, 4 skipped; mypy clean).
+- Done on this laptop: wazuh-manager 4.14.11 in WSL Ubuntu (active, ports 1514/1515), enrolment
+  password on (`/var/ossec/etc/authd.pass`), user `hp` in group `wazuh`, WSL mirrored networking
+  (`~/.wslconfig`; WSL has 192.168.1.3). `live-ingest --once` on the real manager file: 63 alerts,
+  0 rejected (manager's own rootcheck 510 x60, start 502 x3; no IP, so 63 single-alert incidents).
+- Firewall rules in place (user, admin). Console shows `live`: Live tag, auto-refresh (Overview /
+  Executive) or "+N new · Refresh" (work screens), sign-in and replay wording follow the source.
+  Checked with real manager alerts (restart -> "+23 new"), 0 console errors; frontend 84 tests, build ok.
+- `live-ingest` survives the WSL share dropping (skips the poll, prints `read_error`); 544 backend tests.
+- Running in the user's Terminal panel: WSL keep-alive and `live-ingest`; API + console on 8000 / 5173.
+- Teammate: setup prompt shared (agent 4.14.11, manager 192.168.1.3, password sent privately); agent
+  **enrolled 2026-12-10** (agent 001 `teammate-laptop`, Active): 502 alerts in the first minutes, all stored
+  by `live-ingest` (0 rejected); mostly CIS benchmark checks (SCA 19007/19008) without `agent.ip`, 17 with
+  192.168.1.7 (mirrored mode keeps the source IP). Live triage now groups by agent name: 789 -> 4
+  incidents (teammate-laptop 489 + 26 alerts, manager 63 + 239); backend 547 tests, mypy clean.
+- Alerts can be separated by machine: "Machine (Wazuh agent)" facet + filter, "Machine / host" column,
+  CSV column (checked: Dhruv 930, teammate-laptop 515; the filter shows only teammate-laptop rows, incl.
+  2 x rule 60122 Logon Failure from the wrong-password test). Backend 549 tests, frontend 84, 0 console errors.
+- Each alert explains itself in plain words ("What this alert means" in the evidence pane; fixed rules over
+  the alert's own fields, no AI). Frontend 96 tests; swept over all 1,445 live + ~45,500 russellmitchell alerts.
+- **User decision 2026-12-10: keep mirrored mode for now.** It is the leading suspect for a blue screen at 20:44 (0x9F)
+  and for Windows refusing some localhost ports (CLAUDE.md gotchas). Fallback: NAT mode + portproxy
+  1514/1515 (admin script) if it causes trouble again. Branch not pushed, no PR.
 
 ## Done
 - Explain agent decisions (`phase3/wave-i-xai`, 2026-12-10, user's go; pilot untouched): Study page
@@ -195,7 +227,7 @@ ollama list
 ```
 
 ## Final runs agent (branch `phase3/final-runs`, worktree `D:\Projects\ERA-final`)
-**Last update:** 2026-11-12 IST.
+**Last update:** 2026-12-10 evening, branch `phase3/wave-j-live` (live ingestion working on this laptop; WSL networking decision pending).
 - Built (tests first): `app/study/stats.py` (paired bootstrap + Holm), `app/study/freeze.py`
   (`protocol-freeze`, `--allow-held-out` permit, access log), `app/study/final_runs.py` (plan of
   `experiments/config/final_study.json`, per-scenario checkpoints, per-case rows),

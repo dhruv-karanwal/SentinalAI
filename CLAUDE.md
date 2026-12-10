@@ -61,6 +61,8 @@ multi-agent comparison, the verifier, statistics.
 | H-UI (premium console) | **Done 2026-11-15** (`phase3/wave-h-premium`, user's go; pilot untouched): restraint pass over the whole console. Grain, glass, glow, pulse, shimmer, tilt, count-up and gradients removed; lime accent replaced by ink (neutral); Geist + Geist Mono (`@fontsource-variable`, self-hosted); stylesheets split into `base`, `system`, `shell`, `dash`, `work`, `about`; base components `PageHeader`, `Page`, `Section`, `Tabs`, `Kpi`, `DefGrid`, `Disclosure` on every screen; grouped collapsible rail (`lib/nav.ts`), Ctrl+K command palette, About as a product page (`components/about/`, `lib/flow.ts`), phone-width columns (`components/narrow.ts`). Tests: `lib/guard.test.ts` (banned effects, non-token sizes / radii / durations), `nav`, `flow`. DESIGN.md rewritten (sections 1-12) |
 | Demo | **Ready 2026-11-15** (`phase3/demo-ready`): `DEMO.md` (start commands, accounts, 7-minute path); cold start walked end to end (chat online, PDF export, Study pilot labels). Study shows one prompt revision per study part (`prompt_revision` from the API, latest by default, like `study-stats`) |
 | I-XAI (explain agent decisions) | **Done 2026-12-10** (`phase3/wave-i-xai`, user's go; pilot untouched): `app/study/case_explain.py` + `GET /study/runs/{id}/cases[/{n}/explain]`; Study page "Explain a case" (`frontend/src/components/CaseExplain.tsx`): per arm the agents that ran, every step in order (route, tool call + result excerpt, note, final, bad reply, repair), findings, claims kept / dropped with the verifier's reason, a deterministic summary sentence. Read from run files only, no model; no case kind / phase / per-case score. Ran over all 336 pilot case runs without error |
+| About architecture | **Done 2026-12-10** (on `phase3/wave-j-live`, user's request): About section "System architecture", an n8n-style node canvas of every real part (`frontend/src/components/about/ArchitectureFlow.tsx`, data `content/architecture.ts`, geometry `lib/arch.ts` tested), one run on first view (no loop, per the style guard), Replay, tile inspector with module paths. DESIGN.md section 7 |
+| J (live ingestion) | **In progress 2026-12-10** (`phase3/wave-j-live`, user's go; pilot untouched): Wazuh agent on a consenting teammate's laptop -> Wazuh manager 4.14.11 in WSL Ubuntu -> `app/platform/live.py` (`WazuhTailCollector` tails `alerts.json`, same AIT-ADS Wazuh mapping, scenario `live`) -> store -> triage rebuild. CLI `live-ingest`. Live alerts have no ground truth: platform demo, never study data. Console: Live tag + source text (`frontend/src/lib/live.ts`), `/scenarios` re-read every 10 s, Overview / Executive reload themselves, work screens show "+N new · Refresh". Live triage groups by Wazuh agent name (`TriageConfig(agent_entity=True)`; first rebuild 789 -> 4 incidents). **Where we stand (2026-12-10 evening):** code done and committed (backend 544 tests, frontend 84, mypy / tsc / build clean); this laptop's side done (manager, enrolment password, firewall, `live-ingest` into `data/processed/ui-dev`, checked with real manager alerts); the teammate's agent `teammate-laptop` is **enrolled and Active** (alerts stored, grouped into incidents by agent name). **User decision 2026-12-10: keep WSL mirrored networking for now**, although it is the leading suspect for a blue screen and for blocked localhost ports (gotchas); the fallback is NAT mode + `netsh portproxy` for 1514/1515 (admin). Not pushed, no PR yet |
 | C2 (product investigations) | **Done 2026-11-15**: `agent/investigation.py`, `api/investigations.py`, migration 0004, Incidents tab "Investigate" (`components/Investigation.tsx`, `lib/investigation.ts`); single agent or graph on a stored incident, steps / verifier / ATT&CK retrieved persisted and shown; copilot stays the one-question single agent below it. Checked in the browser against the real API with a scripted stub model (plumbing only) |
 | C4/C5 (detection) | **Done (code) 2026-11-15**: Sigma per-rule coverage funnel (`detection/sigma_coverage.py`: compiled -> applicable -> evaluated -> matched, skipped with reason; per-rule usefulness by event_label in the `sigma` CLI); ML model comparison in `ml-baselines` (`COMPARISON_MODELS` + logistic regression / random forest, accuracy, FPR, PR-AUC, ROC-AUC, timing, `no_host_counts` ablation); operational bundle `ml-train` / `ml-score` (`detection/ml_model.py`, sha256-checked joblib, migration 0005 `ml_scores`, `GET /incidents/{id}/ml`, incident header line; never changes severity). Real-data numbers pending (Windows) |
 | C6 (correlation) | **Done 2026-11-15**: `triage.correlation` adds `detail.correlation` to every incident (links the union-find used, by entity kind; shared indicators; source IPs; max link gap vs limit; cross-detector links; strength strong / moderate / weak / single alert as a rule, not a probability; segment note). Grouping and incident ids unchanged. Console: "Why these alerts are together" in the incident header (incidents built earlier say "rebuild") |
@@ -146,6 +148,8 @@ S=../data/samples/synthetic_ait_ads
 ../.venv/Scripts/python.exe -m app.main export-paper-assets     # results/ from run files
 # both take --prompt-version (default: latest revision present; 'all' mixes, with a warning)
 ../.venv/Scripts/python.exe -m app.main study-stats --part pilot --prompt-version m5-v3
+# Wave J: tail a live Wazuh manager's alerts into scenario `live` (Ctrl+C to stop; --once for one read)
+../.venv/Scripts/python.exe -m app.main live-ingest --alerts-file '\\wsl.localhost\Ubuntu\var\ossec\logs\alerts\alerts.json'
 # passwords and secrets only from the environment, never as arguments
 ../.venv/Scripts/python.exe -m app.main create-user --username alice --role analyst   # needs SENTINEL_NEW_USER_PASSWORD
 ../.venv/Scripts/python.exe -m app.main serve      # API on 127.0.0.1:8000; needs SENTINEL_JWT_SECRET
@@ -217,7 +221,8 @@ backend/app/
                           AlertReader for agent tools, TruthStore), search.py, objects.py,
                           migrations/{core,truth}/NNNN_*.sql
   platform/               stream.py, collectors.py (dataset replay, dev only), enrichment.py,
-                          consumer.py, bootstrap.py (open_stores, ingest_scenario)
+                          consumer.py, bootstrap.py (open_stores, ingest_scenario), live.py
+                          (WazuhTailCollector, ingest_once, CLI live-ingest; scenario `live`)
   api/                    auth.py (roles, PERMISSIONS, JWT, bcrypt), app.py (routes), server.py
   ops/metrics.py          Prometheus metrics (API + agent cost)
   intel/attack.py         AttackKB.from_stix, Technique, map_alert (native: Wazuh rule.mitre.id,
@@ -665,6 +670,22 @@ experiments/config/study.json  frozen split; variant seed, shuffled/noise refere
   exists for the platform, and a study variant `sigma` appears only if
   `variants.extra_detectors` lists it (it does not). `test_frozen_sections_are_unchanged`
   pins a sha256 of `split` + the frozen detector order in study.json.
+- A Wazuh manager's own `alerts.json` has `timestamp` (`+0000` offset), not `@timestamp` (Filebeat adds
+  that on the indexer path, which is where the AIT-ADS file came from); `live.py` copies it over. Live
+  data comes only from devices whose owners agreed in writing; it never enters the study split or truth area.
+- WSL stops Ubuntu when no process uses it, and the Wazuh manager stops with it (2026-12-10: agents
+  could not connect). Keep a `wsl -d Ubuntu --exec sleep infinity` running while agents report. Test
+  ports from another device: this laptop reaching its own LAN IP (192.168.1.3) failed while 127.0.0.1 worked.
+  The Wazuh API (55000) is bound to 127.0.0.1 in `api.yaml`, since mirrored mode would expose it to the Wi-Fi.
+- **WSL mirrored networking (`~/.wslconfig` `networkingMode=mirrored`) is suspect.** 2026-12-10, minutes
+  after enabling it the laptop blue-screened (bugcheck 0x9F DRIVER_POWER_STATE_FAILURE, param1 0x4;
+  dump `C:\WINDOWS\Minidump\121026-31968-01.dmp`, driver not identified: no debugger, dump needs admin).
+  Afterwards Windows refused some fixed ports with WinError 10048 on every address (8002, 9222; earlier
+  8000 / 5173 / 18000) while no Windows or Linux process held them, nothing answered and no exclusion
+  range listed them. Ruled out: the Wazuh manager (stopped, ports stayed blocked) and a plain
+  bind/close leak (400 fresh ports bound twice, 0 failures). `wsl --shutdown` cleared it every time.
+  Probe scripts (bind test per port) were in the session scratchpad, not the repo. Start dev servers
+  before WSL if mirrored mode is still on.
 - The CICIDS2017 MachineLearningCSV URL returns an HTML registration page,
   not the zip: check the content type of any dataset download.
 - The internet here can be slow (~100 kB/s): run downloads in the background

@@ -9,6 +9,7 @@ import { api, type AlertFilter, type IncidentSummaryRow, type Overview } from '.
 import { Term } from '../components/Term.tsx';
 import { distinctLabels } from '../lib/explain.ts';
 import { compareQueue } from '../lib/format.ts';
+import { isLive } from '../lib/live.ts';
 import { ChainStrip, HeatStrip } from '../charts/Attack.tsx';
 import { HBars, StackedHBars } from '../charts/Bars.tsx';
 import { ChartFrame, DETECTOR_ORDER, detectorTone, sevTone, type LegendItem } from '../charts/ChartFrame.tsx';
@@ -242,7 +243,7 @@ function KpiRow({ data }: { data: Overview }) {
       <Kpi
         label={
           <>
-            <Term id="alert">Alerts</Term> stored (replayed)
+            <Term id="alert">Alerts</Term> stored ({isLive(data.scenario) ? 'live' : 'replayed'})
           </>
         }
         value={fmtInt(data.alerts)}

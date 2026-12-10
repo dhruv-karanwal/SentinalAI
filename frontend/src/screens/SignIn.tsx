@@ -48,9 +48,9 @@ export function SignIn({ onSignedIn, expired }: { onSignedIn: (session: Session)
         </div>
         <div className="login-head">
           <h1 id="login-title">Sign in</h1>
-          <p className="login-lede">Security operations console for the AIT-ADS alert replay.</p>
-          <p className="login-src" title="Alerts are replayed from the AIT-ADS dataset (dev scenarios). Nothing here is live traffic.">
-            Dataset replay: demo data, no live traffic
+          <p className="login-lede">Security operations console for the AIT-ADS alert replay and live Wazuh agents.</p>
+          <p className="login-src" title="AIT-ADS scenarios are replayed from the published dataset. The source 'live' holds alerts from Wazuh agents on consenting teammates' laptops; it has no ground truth and is never study data.">
+            Dataset replay, plus a live source with no ground truth
           </p>
         </div>
         {expired && (

@@ -252,6 +252,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     add_final_parsers(sub, DEFAULT_STUDY_CONFIG, _positive_int)
 
+    from app.platform.live import add_parsers as add_live_parsers
+
+    add_live_parsers(sub, DEFAULT_PLATFORM_DIR)
+
     user = sub.add_parser("create-user", help="create or replace a platform user")
     user.add_argument("--username", required=True)
     user.add_argument("--role", required=True, choices=[r.value for r in Role])
@@ -866,6 +870,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command in FINAL_COMMANDS:
         return final_dispatch(args)
+    from app.platform.live import COMMANDS as LIVE_COMMANDS
+    from app.platform.live import dispatch as live_dispatch
+
+    if args.command in LIVE_COMMANDS:
+        return live_dispatch(args)
     if args.command == "create-user":
         return _create_user(args)
     if args.command == "serve":

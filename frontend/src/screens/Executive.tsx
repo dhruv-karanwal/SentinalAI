@@ -12,6 +12,7 @@ import { buildHash, useApp, useElementSize, useLoad, useScreenContext } from '..
 import { Icon } from '../icons.tsx';
 import { distinctLabels, incidentLabel } from '../lib/explain.ts';
 import { fmtDuration, fmtInt } from '../lib/format.ts';
+import { isLive } from '../lib/live.ts';
 import { bandScale, compact, linearScale, niceMax } from '../lib/scale.ts';
 import { DashSkeleton, sevLevel } from './Overview.tsx';
 
@@ -102,7 +103,7 @@ function ExecutiveBody({ data, scenario, role }: { data: Executive; scenario: st
             legend={SEVS.map((s) => ({ key: s, label: s, tone: sevTone(s) }))}
             table={{ columns: ['day (UTC)', ...SEVS], rows: data.severity_trend.map((d) => [d.day, d.High, d.Medium, d.Low]) }}
             empty={data.severity_trend.length === 0 ? 'No incidents yet.' : undefined}
-            note={`${fmtInt(high)} High incident${high === 1 ? '' : 's'} over ${data.severity_trend.length} day${data.severity_trend.length === 1 ? '' : 's'} of replayed data; days are dates in the 2022 dataset, not today.`}
+            note={`${fmtInt(high)} High incident${high === 1 ? '' : 's'} over ${data.severity_trend.length} day${data.severity_trend.length === 1 ? '' : 's'}${isLive(scenario) ? ' of live data.' : ' of replayed data; days are dates in the 2022 dataset, not today.'}`}
           >
             <DayBars days={data.severity_trend} />
           </ChartFrame>
@@ -171,7 +172,7 @@ function ExecutiveBody({ data, scenario, role }: { data: Executive; scenario: st
       </div>
       <p className="exec-foot">
         <Icon name="warning" />
-        <span>Platform outputs on replayed demo data. No labels and no study results are shown here.</span>
+        <span>Platform outputs on {isLive(scenario) ? 'live data from Wazuh agents (no ground truth)' : 'replayed demo data'}. No labels and no study results are shown here.</span>
       </p>
     </Page>
   );
