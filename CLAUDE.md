@@ -641,6 +641,9 @@ experiments/config/study.json  frozen split; variant seed, shuffled/noise refere
 - A Wazuh manager's own `alerts.json` has `timestamp` (`+0000` offset), not `@timestamp` (Filebeat adds
   that on the indexer path, which is where the AIT-ADS file came from); `live.py` copies it over. Live
   data comes only from devices whose owners agreed in writing; it never enters the study split or truth area.
+- WSL stops Ubuntu when no process uses it, and the Wazuh manager stops with it (2026-12-10: agents
+  could not connect). Keep a `wsl -d Ubuntu --exec sleep infinity` running while agents report. Test
+  ports from another device: this laptop reaching its own LAN IP (192.168.1.3) failed while 127.0.0.1 worked.
 - The CICIDS2017 MachineLearningCSV URL returns an HTML registration page,
   not the zip: check the content type of any dataset download.
 - The internet here can be slow (~100 kB/s): run downloads in the background
