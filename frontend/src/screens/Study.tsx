@@ -10,6 +10,7 @@ import { DotPairs, HBars } from '../charts/Bars.tsx';
 import { ChartFrame, type LegendItem } from '../charts/ChartFrame.tsx';
 import { Button, Disclosure, ErrorState, Page, PageHeader, Tabs } from '../components/ui.tsx';
 import { useLoad, useScreenContext } from '../hooks.ts';
+import { CaseExplain } from '../components/CaseExplain.tsx';
 import { Term } from '../components/Term.tsx';
 import { Icon } from '../icons.tsx';
 import { fmtDuration, fmtInt } from '../lib/format.ts';
@@ -165,6 +166,7 @@ export function StudyScreen() {
                 </div>
               </div>
             )}
+            {runs.length > 0 && <CaseExplain runs={runs} label={LABEL} />}
           </div>
         </section>
       )}
