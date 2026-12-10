@@ -21,12 +21,13 @@ import { epochSeconds, fmtInt } from '../lib/format.ts';
 import { needlesFromQuery } from '../lib/highlight.ts';
 import { fitColumns, useNarrow } from '../components/narrow.ts';
 
-const KEYS: Array<keyof AlertFilter> = ['detector', 'level', 'rule_id', 'technique', 'host', 'ip', 'since', 'until'];
+const KEYS: Array<keyof AlertFilter> = ['detector', 'level', 'rule_id', 'technique', 'host', 'agent', 'ip', 'since', 'until'];
 const FACETS: Array<[FacetName, string, string]> = [
   ['detector', 'Detector', 'detector'],
   ['level', "Detector's own severity", 'severity'],
   ['rule_id', 'Rule id', 'alert'],
   ['technique', 'ATT&CK technique', 'attack-technique'],
+  ['agent', 'Machine (Wazuh agent)', 'wazuh-agent'],
   ['host', 'Host', 'entity'],
 ];
 

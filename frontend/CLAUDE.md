@@ -125,7 +125,8 @@ scripts/shots.mjs       DevTools-protocol screenshot runner (no dependency)
   (`lib/live.ts` `sourceOf`); every other source says "dataset replay". While it is chosen, `App.tsx`
   re-reads `/scenarios` every `LIVE_POLL_MS`; Overview and Executive reload themselves on new alerts,
   work screens show "+N new · Refresh" so a selection is never yanked away. Text that says "replayed"
-  on a data screen must follow `isLive`.
+  on a data screen must follow `isLive`. Alerts has a "Machine (Wazuh agent)" facet and filter (`agent`) and one
+  "Machine / host" column (agent name, else host IP; `machineTitle` gives both on hover) so the Rule column keeps its room.
 - Demo mode (`sentinel.demo`, on unless set to 0), the Overview detail tab (`sentinel.overview.tab`) and
   the collapsed rail (`sentinel.rail`) are also in `localStorage`.
 

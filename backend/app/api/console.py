@@ -138,10 +138,11 @@ def add_console_routes(app: FastAPI, repo: Any, search_index: Any, extras: dict[
             return idx
 
     def flt(detector: Optional[str], level: Optional[str], rule_id: Optional[str], technique: Optional[str],
-            host: Optional[str], ip: Optional[str], since: Optional[str], until: Optional[str]) -> an.AlertFilter:
+            host: Optional[str], ip: Optional[str], since: Optional[str], until: Optional[str],
+            agent: Optional[str] = None) -> an.AlertFilter:
         try:
             return an.AlertFilter(detector=detector, level=level, rule_id=rule_id, technique=technique,
-                                  host=host, ip=ip, since=an._epoch(since) if since else None,
+                                  host=host, ip=ip, agent=agent, since=an._epoch(since) if since else None,
                                   until=an._epoch(until) if until else None)
         except ValueError as exc:
             raise HTTPException(422, f"bad time: {exc}") from exc
@@ -166,12 +167,12 @@ def add_console_routes(app: FastAPI, repo: Any, search_index: Any, extras: dict[
 
     @app.get("/alerts/query")
     def query_alerts(p: Read, scenario: str, detector: Q = None, level: Q = None, rule_id: Q = None,
-                     technique: Q = None, host: Q = None, ip: Q = None, since: Q = None, until: Q = None,
+                     technique: Q = None, host: Q = None, ip: Q = None, agent: Q = None, since: Q = None, until: Q = None,
                      limit: Annotated[int, Query(ge=1, le=500)] = 200,
                      offset: Annotated[int, Query(ge=0)] = 0) -> dict[str, Any]:
         from app.api.auth import allowed
 
-        f = flt(detector, level, rule_id, technique, host, ip, since, until)
+        f = flt(detector, level, rule_id, technique, host, ip, since, until, agent)
         rows = index_for(scenario).select(f)
         page = rows[offset:offset + limit]
         out = repo.get_alerts([r.alert_id for r in page])
@@ -180,27 +181,28 @@ def add_console_routes(app: FastAPI, repo: Any, search_index: Any, extras: dict[
             fact = src[row["alert_id"]]
             row["src_ip"] = fact.src
             row["techniques"] = list(fact.techniques)
+            row["agent"] = fact.agent
         if not allowed(p.role, "read.raw"):
             out = [{k: v for k, v in r.items() if k != "record"} for r in out]
         return {"alerts": out, "total": len(rows), "offset": offset, "filter": f.describe()}
 
     @app.get("/alerts/runs")
     def alert_runs(p: Read, scenario: str, detector: Q = None, level: Q = None, rule_id: Q = None,
-                   technique: Q = None, host: Q = None, ip: Q = None, since: Q = None, until: Q = None,
+                   technique: Q = None, host: Q = None, ip: Q = None, agent: Q = None, since: Q = None, until: Q = None,
                    limit: Annotated[int, Query(ge=1, le=500)] = 200,
                    offset: Annotated[int, Query(ge=0)] = 0) -> dict[str, Any]:
         """The filtered alerts in time order with consecutive identical rows collapsed (see
         ``analytics.alert_runs``); pages over runs, totals over runs and alerts."""
-        rows = index_for(scenario).select(flt(detector, level, rule_id, technique, host, ip, since, until))
+        rows = index_for(scenario).select(flt(detector, level, rule_id, technique, host, ip, since, until, agent))
         runs = an.alert_runs(rows)
         return {"runs": runs[offset:offset + limit], "total_runs": len(runs), "total_alerts": len(rows),
                 "offset": offset}
 
     @app.get("/alerts/facets")
     def alert_facets(p: Read, scenario: str, detector: Q = None, level: Q = None, rule_id: Q = None,
-                     technique: Q = None, host: Q = None, ip: Q = None, since: Q = None,
+                     technique: Q = None, host: Q = None, ip: Q = None, agent: Q = None, since: Q = None,
                      until: Q = None) -> dict[str, Any]:
-        f = flt(detector, level, rule_id, technique, host, ip, since, until)
+        f = flt(detector, level, rule_id, technique, host, ip, since, until, agent)
         idx = index_for(scenario)
         kb = load_kb(extras)
         facets = idx.facets(f)
@@ -211,9 +213,9 @@ def add_console_routes(app: FastAPI, repo: Any, search_index: Any, extras: dict[
 
     @app.get("/alerts/export.csv")
     def export_alerts(p: Read, scenario: str, detector: Q = None, level: Q = None, rule_id: Q = None,
-                      technique: Q = None, host: Q = None, ip: Q = None, since: Q = None,
+                      technique: Q = None, host: Q = None, ip: Q = None, agent: Q = None, since: Q = None,
                       until: Q = None) -> Response:
-        rows = index_for(scenario).select(flt(detector, level, rule_id, technique, host, ip, since, until))
+        rows = index_for(scenario).select(flt(detector, level, rule_id, technique, host, ip, since, until, agent))
         buf = io.StringIO()
         w = csv.DictWriter(buf, fieldnames=list(an.EXPORT_COLUMNS), lineterminator="\n")
         w.writeheader()

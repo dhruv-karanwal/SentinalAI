@@ -45,6 +45,9 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
   by `live-ingest` (0 rejected); mostly CIS benchmark checks (SCA 19007/19008) without `agent.ip`, 17 with
   192.168.1.7 (mirrored mode keeps the source IP). Live triage now groups by agent name: 789 -> 4
   incidents (teammate-laptop 489 + 26 alerts, manager 63 + 239); backend 547 tests, mypy clean.
+- Alerts can be separated by machine: "Machine (Wazuh agent)" facet + filter, "Machine / host" column,
+  CSV column (checked: Dhruv 930, teammate-laptop 515; the filter shows only teammate-laptop rows, incl.
+  2 x rule 60122 Logon Failure from the wrong-password test). Backend 549 tests, frontend 84, 0 console errors.
 - **User decision 2026-12-10: keep mirrored mode for now.** It is the leading suspect for a blue screen at 20:44 (0x9F)
   and for Windows refusing some localhost ports (CLAUDE.md gotchas). Fallback: NAT mode + portproxy
   1514/1515 (admin script) if it causes trouble again. Branch not pushed, no PR.

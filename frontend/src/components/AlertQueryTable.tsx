@@ -16,6 +16,11 @@ export function filterKey(f: AlertFilter): string {
   return JSON.stringify(Object.entries(f).filter(([, v]) => v !== null && v !== undefined && v !== '').sort());
 }
 
+/** hover text of the Machine / host cell: the Wazuh agent name and the host IP, whichever exist */
+export function machineTitle(agent: string | null | undefined, host: string | null | undefined): string {
+  return [agent ? `machine (Wazuh agent) ${agent}` : 'no Wazuh agent name', host ? `host ${host}` : 'no host IP'].join(' · ');
+}
+
 export function describeFilter(f: AlertFilter): string {
   const parts = Object.entries(f)
     .filter(([, v]) => v !== null && v !== undefined && v !== '')
@@ -77,7 +82,7 @@ export function AlertQueryTable({ scenario, filter, label, selectedId = null, on
           <span className="mono faint">{a.rule_id ?? '-'}</span> {a.rule_name}
         </span>
       ) },
-      { id: 'host', header: 'Host', width: '112px', render: (a) => <span className="mono">{a.host_ip ?? '-'}</span> },
+      { id: 'host', header: 'Machine / host', width: '120px', title: (a) => machineTitle(a.agent, a.host_ip), render: (a) => <span className="mono">{a.agent ?? a.host_ip ?? '-'}</span> },
       { id: 'src', header: 'Source IP', width: '112px', render: (a) => <span className="mono">{a.src_ip ?? '-'}</span> },
       { id: 'tech', header: 'ATT&CK', width: '84px', title: (a) => a.techniques.join(', ') || 'no ATT&CK technique', render: (a) => <span className="mono" title={a.techniques.join(', ')}>{a.techniques.join(', ') || '-'}</span> },
     ];

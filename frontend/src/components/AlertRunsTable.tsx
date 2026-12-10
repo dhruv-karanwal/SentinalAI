@@ -10,7 +10,7 @@ import { api, ApiError, type AlertFilter, type AlertRun, type QueryRow } from '.
 import { useLoad } from '../hooks.ts';
 import { Icon } from '../icons.tsx';
 import { fmtInt } from '../lib/format.ts';
-import { describeFilter, filterKey } from './AlertQueryTable.tsx';
+import { describeFilter, filterKey, machineTitle } from './AlertQueryTable.tsx';
 import { DataTable, type Column } from './DataTable.tsx';
 import { DetectorTag, EmptyState, ErrorNotice, ErrorState, Time, describeError } from './ui.tsx';
 import { fitColumns, useNarrow } from './narrow.ts';
@@ -169,7 +169,13 @@ export function AlertRunsTable({ scenario, filter, label, selectedId, onSelect, 
           );
         },
       },
-      { id: 'host', header: 'Host', width: '104px', render: (r) => <span className="mono">{(r.kind === 'run' ? r.run.host_ip : r.alert.host_ip) ?? '-'}</span> },
+      {
+        id: 'host',
+        header: 'Machine / host',
+        width: '120px',
+        title: (r) => machineTitle(r.kind === 'run' ? r.run.agent : r.alert.agent, r.kind === 'run' ? r.run.host_ip : r.alert.host_ip),
+        render: (r) => <span className="mono">{(r.kind === 'run' ? r.run.agent ?? r.run.host_ip : r.alert.agent ?? r.alert.host_ip) ?? '-'}</span>,
+      },
     ],
     [open, toggle],
   );

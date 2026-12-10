@@ -7,7 +7,8 @@
 - **API:** no `from __future__ import annotations` in `app/api/app.py` (FastAPI resolves closure dependencies). Every non-GET endpoint calls `repo.audit(...)`; denied requests are audited as `denied`. New permissions go in `PERMISSIONS` (auth.py) with a row in `test_rbac_matrix`.
 - Console v2 (`app/api/console.py`, added in `create_app` before the `{id}` routes): overview, alerts
   query / facets / CSV export, incident summary / analysis / node alerts, entities, search, executive,
-  study results, users admin. Aggregates live in `app/outputs/analytics.py` (label-free, in `LABEL_FREE`);
+  study results, users admin. `Fact.agent` = Wazuh `raw_alert.agent.name` (the machine): facet `agent`, filter
+  `agent=` on `/alerts/query|runs|facets|export.csv`, column in the CSV. Aggregates live in `app/outputs/analytics.py` (label-free, in `LABEL_FREE`);
   ATT&CK ids of stored records via `intel.attack.technique_ids` (same rules as `map_alert`). Users:
   migration `0003_user_disabled.sql`; create / reset take the password only from
   `SENTINEL_NEW_USER_PASSWORD` (409 when unset); deactivated users get 401 at login and on every token.

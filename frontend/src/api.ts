@@ -362,6 +362,8 @@ export interface AlertFilter {
   technique?: string | null;
   host?: string | null;
   ip?: string | null;
+  /** Wazuh agent name: the machine that sent the alert */
+  agent?: string | null;
   since?: string | null;
   until?: string | null;
 }
@@ -369,6 +371,7 @@ export interface AlertFilter {
 export interface QueryRow extends AlertRow {
   src_ip: string | null;
   techniques: string[];
+  agent?: string | null;
 }
 
 export interface FacetValue {
@@ -377,7 +380,7 @@ export interface FacetValue {
   label: string | null;
 }
 
-export type FacetName = 'detector' | 'level' | 'rule_id' | 'technique' | 'host';
+export type FacetName = 'detector' | 'level' | 'rule_id' | 'technique' | 'host' | 'agent';
 
 export interface Facets {
   facets: Record<FacetName, { values: FacetValue[]; distinct: number; shown: number }>;
@@ -580,6 +583,7 @@ export interface AlertRun {
   host_ip: string | null;
   src_ip: string | null;
   techniques: string[];
+  agent?: string | null;
   first_ts: string;
   last_ts: string;
 }

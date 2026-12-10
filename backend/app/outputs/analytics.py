@@ -55,12 +55,12 @@ BIN_STEPS: tuple[int, ...] = (1, 5, 10, 30, 60, 300, 600, 900, 1800, 3600, 7200,
                               43200, 86400)
 AGE_BUCKETS: tuple[tuple[str, float], ...] = (("< 1 h", 3600.0), ("1-24 h", 86400.0),
                                               ("1-7 d", 7 * 86400.0), ("> 7 d", math.inf))
-FACETS: tuple[str, ...] = ("detector", "level", "rule_id", "technique", "host")
+FACETS: tuple[str, ...] = ("detector", "level", "rule_id", "technique", "host", "agent")
 MAX_GRAPH_NODES = 500
 GRAPH_SHOWN = 60  # the console and the report draw the first 60 nodes
 GRAPH_W, GRAPH_H = 480.0, 320.0
 EXPORT_COLUMNS: tuple[str, ...] = ("ts", "alert_id", "detector", "rule_id", "rule_name", "severity",
-                                   "host_ip", "src_ip", "techniques")
+                                   "host_ip", "src_ip", "techniques", "agent")
 
 
 def _epoch(ts: str | datetime) -> float:
@@ -98,6 +98,7 @@ class Fact:
     techniques: tuple[str, ...]
     duplicate: bool
     ioc: bool | None
+    agent: str | None = None  # Wazuh agent name: the machine that sent the alert
 
     def level(self) -> str:
         return "none" if self.severity is None else str(self.severity)
@@ -105,7 +106,8 @@ class Fact:
     def export_row(self) -> dict[str, Any]:
         return {"ts": iso(self.ts), "alert_id": self.alert_id, "detector": self.detector,
                 "rule_id": self.rule_id, "rule_name": self.rule_name, "severity": self.severity,
-                "host_ip": self.host, "src_ip": self.src, "techniques": ";".join(self.techniques)}
+                "host_ip": self.host, "src_ip": self.src, "techniques": ";".join(self.techniques),
+                "agent": self.agent}
 
 
 def _src_ip(enrichment: Mapping[str, Any]) -> str | None:
@@ -128,7 +130,13 @@ def fact_from_row(row: Mapping[str, Any], ioc: bool | None = None) -> Fact:
                 host=row.get("host_ip"), src=_src_ip(row.get("enrichment") or {}),
                 techniques=tuple(technique_ids(detector, raw if isinstance(raw, dict) else {})),
                 duplicate=bool(record.get("duplicate_of_suricata")) if isinstance(record, dict) else False,
-                ioc=ioc)
+                ioc=ioc, agent=_agent(raw))
+
+
+def _agent(raw: Any) -> str | None:
+    info = raw.get("agent") if isinstance(raw, dict) else None
+    name = info.get("name") if isinstance(info, dict) else None
+    return name.strip() if isinstance(name, str) and name.strip() else None
 
 
 def tactics_of(tid: str, kb: AttackKB | None) -> tuple[str, ...]:
@@ -153,6 +161,7 @@ class AlertFilter:
     technique: str | None = None
     host: str | None = None
     ip: str | None = None
+    agent: str | None = None
     since: float | None = None
     until: float | None = None
 
@@ -170,6 +179,8 @@ class AlertFilter:
             return False
         if self.ip is not None and f.src != self.ip and f.host != self.ip:
             return False
+        if self.agent is not None and skip != "agent" and f.agent != self.agent:
+            return False
         return True
 
     def describe(self) -> dict[str, Any]:
@@ -185,6 +196,8 @@ def _facet_value(f: Fact, facet: str) -> list[str]:
         return [f.rule_id] if f.rule_id is not None else ["none"]
     if facet == "technique":
         return list(f.techniques) or ["unmapped"]
+    if facet == "agent":
+        return [f.agent] if f.agent is not None else ["none"]
     return [f.host] if f.host is not None else ["none"]
 
 
@@ -328,7 +341,7 @@ class AlertIndex:
 
 
 def _run_key(f: Fact) -> tuple[Any, ...]:
-    return (f.detector, f.rule_id, f.rule_name, f.severity, f.host, f.src)
+    return (f.detector, f.rule_id, f.rule_name, f.severity, f.host, f.src, f.agent)
 
 
 def alert_runs(rows: Sequence[Fact]) -> list[dict[str, Any]]:
@@ -345,7 +358,8 @@ def alert_runs(rows: Sequence[Fact]) -> list[dict[str, Any]]:
         out.append({"first_alert_id": a.alert_id, "last_alert_id": b.alert_id, "count": j - i + 1,
                     "detector": a.detector, "rule_id": a.rule_id, "rule_name": a.rule_name,
                     "severity": a.severity, "host_ip": a.host, "src_ip": a.src,
-                    "techniques": list(a.techniques), "first_ts": iso(a.ts), "last_ts": iso(b.ts)})
+                    "techniques": list(a.techniques), "agent": a.agent, "first_ts": iso(a.ts),
+                    "last_ts": iso(b.ts)})
         i = j + 1
     return out
 
