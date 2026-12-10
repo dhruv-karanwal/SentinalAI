@@ -3,7 +3,7 @@
 Read this first every session; update it in every commit that changes project state.
 Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 
-**Last update:** 2026-12-10, branch `phase3/wave-j-live` (live Wazuh ingestion started).
+**Last update:** 2026-12-10 evening, branch `phase3/wave-j-live` (live ingestion working on this laptop; WSL networking decision pending).
 
 ## Demo (2026-11-16)
 - Follow `DEMO.md`. Cold start walked end to end on 2026-11-15: 7 steps ok, 0 console errors, chat
@@ -38,8 +38,13 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 - Firewall rules in place (user, admin). Console shows `live`: Live tag, auto-refresh (Overview /
   Executive) or "+N new · Refresh" (work screens), sign-in and replay wording follow the source.
   Checked with real manager alerts (restart -> "+23 new"), 0 console errors; frontend 84 tests, build ok.
-- Open: under WSL mirrored networking, Windows sometimes refuses every fixed localhost port (new dev
-  servers, headless Chrome); `wsl --shutdown` clears it for a while. Teammate's agent not enrolled yet.
+- `live-ingest` survives the WSL share dropping (skips the poll, prints `read_error`); 544 backend tests.
+- Running in the user's Terminal panel: WSL keep-alive and `live-ingest`; API + console on 8000 / 5173.
+- Teammate: setup prompt shared (agent 4.14.11, manager 192.168.1.3, password sent privately); agent
+  not enrolled yet. Check with `wsl -d Ubuntu -u root /var/ossec/bin/agent_control -l`.
+- **Waiting for the user:** WSL mirrored mode is the leading suspect for a blue screen at 20:44 (0x9F)
+  and for Windows refusing some localhost ports (CLAUDE.md gotchas). Proposed: NAT mode + portproxy
+  1514/1515 (admin script), then confirm the teammate's IP reaches `agent.ip`. Branch not pushed, no PR.
 
 ## Done
 - Explain agent decisions (`phase3/wave-i-xai`, 2026-12-10, user's go; pilot untouched): Study page
@@ -159,7 +164,7 @@ ollama list
 ```
 
 ## Final runs agent (branch `phase3/final-runs`, worktree `D:\Projects\ERA-final`)
-**Last update:** 2026-12-10, branch `phase3/wave-j-live` (live Wazuh ingestion started).
+**Last update:** 2026-12-10 evening, branch `phase3/wave-j-live` (live ingestion working on this laptop; WSL networking decision pending).
 - Built (tests first): `app/study/stats.py` (paired bootstrap + Holm), `app/study/freeze.py`
   (`protocol-freeze`, `--allow-held-out` permit, access log), `app/study/final_runs.py` (plan of
   `experiments/config/final_study.json`, per-scenario checkpoints, per-case rows),
