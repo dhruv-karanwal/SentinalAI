@@ -3,7 +3,7 @@
 Read this first every session; update it in every commit that changes project state.
 Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 
-**Last update:** 2026-11-15, branch `phase3/demo-ready` (wave H PR #20 and stats filter PR #21 merged).
+**Last update:** 2026-12-10, branch `phase3/wave-j-live` (live Wazuh ingestion started).
 
 ## Demo (2026-11-16)
 - Follow `DEMO.md`. Cold start walked end to end on 2026-11-15: 7 steps ok, 0 console errors, chat
@@ -26,6 +26,13 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 - Waiting for the user: fix 3 (`kind` prompt line, m5-v4, re-pilot ~1.6 h) or accept the cell as a
   documented deviation. Stats/export now pick one prompt revision (`--prompt-version`, default latest; warns on a mix), 2026-11-15.
   No protocol freeze, no held-out ingest until then.
+
+## In progress: live ingestion (`phase3/wave-j-live`, 2026-12-10, user's go; pilot untouched)
+- Wazuh agent on a teammate's laptop (with their written consent) -> Wazuh manager in WSL Ubuntu ->
+  `live-ingest` -> scenario `live` in the console. No ground truth: demo only, never study data.
+- Done: `app/platform/live.py` + CLI, 5 tests (543 passed, 4 skipped; mypy clean).
+- Next: manager install (642 MB download), WSL mirrored networking, firewall ports 1514/1515,
+  teammate's agent enrolment, end-to-end check with a few wrong-password logons.
 
 ## Done
 - Explain agent decisions (`phase3/wave-i-xai`, 2026-12-10, user's go; pilot untouched): Study page
@@ -145,7 +152,7 @@ ollama list
 ```
 
 ## Final runs agent (branch `phase3/final-runs`, worktree `D:\Projects\ERA-final`)
-**Last update:** 2026-11-12 IST.
+**Last update:** 2026-12-10, branch `phase3/wave-j-live` (live Wazuh ingestion started).
 - Built (tests first): `app/study/stats.py` (paired bootstrap + Holm), `app/study/freeze.py`
   (`protocol-freeze`, `--allow-held-out` permit, access log), `app/study/final_runs.py` (plan of
   `experiments/config/final_study.json`, per-scenario checkpoints, per-case rows),

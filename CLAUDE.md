@@ -61,6 +61,7 @@ multi-agent comparison, the verifier, statistics.
 | H-UI (premium console) | **Done 2026-11-15** (`phase3/wave-h-premium`, user's go; pilot untouched): restraint pass over the whole console. Grain, glass, glow, pulse, shimmer, tilt, count-up and gradients removed; lime accent replaced by ink (neutral); Geist + Geist Mono (`@fontsource-variable`, self-hosted); stylesheets split into `base`, `system`, `shell`, `dash`, `work`, `about`; base components `PageHeader`, `Page`, `Section`, `Tabs`, `Kpi`, `DefGrid`, `Disclosure` on every screen; grouped collapsible rail (`lib/nav.ts`), Ctrl+K command palette, About as a product page (`components/about/`, `lib/flow.ts`), phone-width columns (`components/narrow.ts`). Tests: `lib/guard.test.ts` (banned effects, non-token sizes / radii / durations), `nav`, `flow`. DESIGN.md rewritten (sections 1-12) |
 | Demo | **Ready 2026-11-15** (`phase3/demo-ready`): `DEMO.md` (start commands, accounts, 7-minute path); cold start walked end to end (chat online, PDF export, Study pilot labels). Study shows one prompt revision per study part (`prompt_revision` from the API, latest by default, like `study-stats`) |
 | I-XAI (explain agent decisions) | **Done 2026-12-10** (`phase3/wave-i-xai`, user's go; pilot untouched): `app/study/case_explain.py` + `GET /study/runs/{id}/cases[/{n}/explain]`; Study page "Explain a case" (`frontend/src/components/CaseExplain.tsx`): per arm the agents that ran, every step in order (route, tool call + result excerpt, note, final, bad reply, repair), findings, claims kept / dropped with the verifier's reason, a deterministic summary sentence. Read from run files only, no model; no case kind / phase / per-case score. Ran over all 336 pilot case runs without error |
+| J (live ingestion) | **In progress 2026-12-10** (`phase3/wave-j-live`, user's go; pilot untouched): Wazuh agent on a consenting teammate's laptop -> Wazuh manager 4.14.11 in WSL Ubuntu -> `app/platform/live.py` (`WazuhTailCollector` tails `alerts.json`, same AIT-ADS Wazuh mapping, scenario `live`) -> store -> triage rebuild. CLI `live-ingest`. Live alerts have no ground truth: platform demo, never study data |
 | E | The user's go came 2026-11-12 (see F) |
 | F (final runs) | **Tooling done 2026-11-12** (branch `phase3/final-runs`): `study/stats.py` (paired bootstrap, Holm; family in `experiments/config/statistics.json`), `study/freeze.py` (`protocol-freeze`, `--allow-held-out` only with a matching freeze, logged), `study/final_runs.py` (plan `experiments/config/final_study.json`: phases i spread r1, ii spread r2-3, iii earliest r1; per-scenario checkpoints), `study/paper_assets.py` (`export-paper-assets` -> `results/`); the user's go of 2026-11-12 covers pilot, freeze and held-out. Model: `sentinel-qwen2.5-7b-32k` (qwen2.5:7b-instruct + num_ctx 32768) on Ollama 0.40.15; smoke test done, single prompt m5-v2 (revision 1) |
 
@@ -135,6 +136,8 @@ S=../data/samples/synthetic_ait_ads
 ../.venv/Scripts/python.exe -m app.main export-paper-assets     # results/ from run files
 # both take --prompt-version (default: latest revision present; 'all' mixes, with a warning)
 ../.venv/Scripts/python.exe -m app.main study-stats --part pilot --prompt-version m5-v3
+# Wave J: tail a live Wazuh manager's alerts into scenario `live` (Ctrl+C to stop; --once for one read)
+../.venv/Scripts/python.exe -m app.main live-ingest --alerts-file '\\wsl.localhost\Ubuntu\var\ossec\logs\alerts\alerts.json'
 # passwords and secrets only from the environment, never as arguments
 ../.venv/Scripts/python.exe -m app.main create-user --username alice --role analyst   # needs SENTINEL_NEW_USER_PASSWORD
 ../.venv/Scripts/python.exe -m app.main serve      # API on 127.0.0.1:8000; needs SENTINEL_JWT_SECRET
@@ -206,7 +209,8 @@ backend/app/
                           AlertReader for agent tools, TruthStore), search.py, objects.py,
                           migrations/{core,truth}/NNNN_*.sql
   platform/               stream.py, collectors.py (dataset replay, dev only), enrichment.py,
-                          consumer.py, bootstrap.py (open_stores, ingest_scenario)
+                          consumer.py, bootstrap.py (open_stores, ingest_scenario), live.py
+                          (WazuhTailCollector, ingest_once, CLI live-ingest; scenario `live`)
   api/                    auth.py (roles, PERMISSIONS, JWT, bcrypt), app.py (routes), server.py
   ops/metrics.py          Prometheus metrics (API + agent cost)
   intel/attack.py         AttackKB.from_stix, Technique, map_alert (native: Wazuh rule.mitre.id,
@@ -634,6 +638,9 @@ experiments/config/study.json  frozen split; variant seed, shuffled/noise refere
   exists for the platform, and a study variant `sigma` appears only if
   `variants.extra_detectors` lists it (it does not). `test_frozen_sections_are_unchanged`
   pins a sha256 of `split` + the frozen detector order in study.json.
+- A Wazuh manager's own `alerts.json` has `timestamp` (`+0000` offset), not `@timestamp` (Filebeat adds
+  that on the indexer path, which is where the AIT-ADS file came from); `live.py` copies it over. Live
+  data comes only from devices whose owners agreed in writing; it never enters the study split or truth area.
 - The CICIDS2017 MachineLearningCSV URL returns an HTML registration page,
   not the zip: check the content type of any dataset download.
 - The internet here can be slow (~100 kB/s): run downloads in the background
