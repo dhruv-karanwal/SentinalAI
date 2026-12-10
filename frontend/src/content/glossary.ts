@@ -244,6 +244,13 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
     why: 'Dates in the data are from 2022 (when the dataset was recorded); dates of incidents, reports and approvals are when this console created them.',
   },
   {
+    id: 'live-source',
+    term: 'Live source',
+    aliases: ['live', 'wazuh agent', 'live data', 'real time'],
+    definition: 'The data source named live: alerts from Wazuh agents on laptops whose owners agreed to send their security logs, stored a few seconds after they happen.',
+    why: 'It shows the platform working on real events, but nobody has labelled them, so it has no ground truth and never feeds the study numbers.',
+  },
+  {
     id: 'ait-ads',
     term: 'AIT-ADS',
     aliases: ['dataset', 'ait alert data set', 'russellmitchell', 'shaw', 'scenario'],

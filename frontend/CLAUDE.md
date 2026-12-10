@@ -41,7 +41,8 @@ src/lib/                pure logic with tests: format, virtual (windowing), bins
                         scale (scales, ticks, bins), graph (force layout + graph.fixture.json + placeLabels),
                         contrast (WCAG + CVD simulation + OKLab), study, explain (glossary search, whatHappened, incident labels, folded runs),
                         motion (easing, stepper), chat (reducer, focus trap, error notes, storage),
-                        nav (rail groups, palette ranking), flow (About pipeline marks); guard.test.ts = style guard
+                        nav (rail groups, palette ranking), flow (About pipeline marks), live (live source:
+                        label, poll interval, new-alert count, which screens reload themselves); guard.test.ts = style guard
 src/content/            glossary.ts (the ONE glossary: Term tooltips, About, chat fallback) and about.ts
                         (pipeline stages, study question, screen guide, limits, tour stops, suggested questions)
 src/charts/             SVG charts: ChartFrame (question, legend, tooltip, hidden table), TimeBars, Bars
@@ -120,6 +121,11 @@ scripts/shots.mjs       DevTools-protocol screenshot runner (no dependency)
 - The chat's open state, size and last 40 messages are in `sessionStorage` (`sentinel.chat`).
 - Study shows one prompt revision per study part (`prompt_revision` from `/study/results`, latest by
   `lib/study.ts` `latestRevision`, same order as the backend `study-stats`); never pool revisions in a chart.
+- **Live source** (wave J): scenario `live` gets a Live tag and "live Wazuh agents" in the top bar
+  (`lib/live.ts` `sourceOf`); every other source says "dataset replay". While it is chosen, `App.tsx`
+  re-reads `/scenarios` every `LIVE_POLL_MS`; Overview and Executive reload themselves on new alerts,
+  work screens show "+N new · Refresh" so a selection is never yanked away. Text that says "replayed"
+  on a data screen must follow `isLive`.
 - Demo mode (`sentinel.demo`, on unless set to 0), the Overview detail tab (`sentinel.overview.tab`) and
   the collapsed rail (`sentinel.rail`) are also in `localStorage`.
 

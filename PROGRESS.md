@@ -35,8 +35,11 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
   password on (`/var/ossec/etc/authd.pass`), user `hp` in group `wazuh`, WSL mirrored networking
   (`~/.wslconfig`; WSL has 192.168.1.3). `live-ingest --once` on the real manager file: 63 alerts,
   0 rejected (manager's own rootcheck 510 x60, start 502 x3; no IP, so 63 single-alert incidents).
-- Next: Windows firewall rules (admin, user runs them), teammate's agent enrolment, end-to-end check
-  with a few wrong-password logons.
+- Firewall rules in place (user, admin). Console shows `live`: Live tag, auto-refresh (Overview /
+  Executive) or "+N new · Refresh" (work screens), sign-in and replay wording follow the source.
+  Checked with real manager alerts (restart -> "+23 new"), 0 console errors; frontend 84 tests, build ok.
+- Open: under WSL mirrored networking, Windows sometimes refuses every fixed localhost port (new dev
+  servers, headless Chrome); `wsl --shutdown` clears it for a while. Teammate's agent not enrolled yet.
 
 ## Done
 - Explain agent decisions (`phase3/wave-i-xai`, 2026-12-10, user's go; pilot untouched): Study page

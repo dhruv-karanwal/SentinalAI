@@ -15,6 +15,7 @@ import { Button, DefGrid, describeError, DetectorTag, detectorName, EmptyState, 
 import { Icon } from '../icons.tsx';
 import { useApp, useLoad, type Route } from '../hooks.ts';
 import { epochSeconds, fmtDuration, fmtInt, isoUtc } from '../lib/format.ts';
+import { isLive } from '../lib/live.ts';
 import { fitColumns, useNarrow } from '../components/narrow.ts';
 
 interface Props {
@@ -357,7 +358,7 @@ function ReportPreview({ report }: { report: Report }) {
           {b.recommendations.length > 0 ? `${b.recommendations.length} playbook suggestion${b.recommendations.length === 1 ? '' : 's'}; nothing runs without an approved request.` : ''}
         </p>
         <p className="quiet-note">
-          Report {report.report_id}, created {isoUtc(report.created_utc)}. Platform output on replayed demo data; no labels.
+          Report {report.report_id}, created {isoUtc(report.created_utc)}. Platform output on {isLive(b.incident.scenario) ? 'live data from Wazuh agents (no ground truth)' : 'replayed demo data'}; no labels.
         </p>
       </div>
       {!c ? (
