@@ -41,10 +41,10 @@ src/lib/                pure logic with tests: format, virtual (windowing), bins
                         scale (scales, ticks, bins), graph (force layout + graph.fixture.json + placeLabels),
                         contrast (WCAG + CVD simulation + OKLab), study, explain (glossary search, whatHappened, incident labels, folded runs),
                         motion (easing, stepper), chat (reducer, focus trap, error notes, storage),
-                        nav (rail groups, palette ranking), flow (About pipeline marks), live (live source:
+                        nav (rail groups, palette ranking), flow (About pipeline marks), arch (About architecture canvas geometry), live (live source:
                         label, poll interval, new-alert count, which screens reload themselves), alertExplain ("What this
                         alert means": fixed rules over rule.groups and the record's fields); guard.test.ts = style guard
-src/content/            glossary.ts (the ONE glossary: Term tooltips, About, chat fallback) and about.ts
+src/content/            glossary.ts (the ONE glossary: Term tooltips, About, chat fallback), architecture.ts (About canvas nodes / edges) and about.ts
                         (pipeline stages, study question, screen guide, limits, tour stops, suggested questions)
 src/charts/             SVG charts: ChartFrame (question, legend, tooltip, hidden table), TimeBars, Bars
                         (HBars, StackedHBars, DotPairs, MiniBar), Attack (HeatStrip, ChainStrip, Lanes), EntityGraph
@@ -52,7 +52,7 @@ src/components/         DataTable, SplitPane, TimeStrip (canvas), EvidencePane, 
                         AlertRunsTable (folded repeats), CommandPalette (Ctrl+K: search, navigation, actions),
                         GlobalSearch, Notifications, Term (+ Explain), Tour, HelpChat (floating button + panel),
                         motion (Reveal, useSeen, DrawOnView), narrow (phone-width columns), about/ (MiniView,
-                        PipelineFlow, StudyDiagram, VerifierDemo)
+                        PipelineFlow, ArchitectureFlow, StudyDiagram, VerifierDemo)
 src/screens/            About, Overview, Incidents, Alerts, Approvals, Reports, Ask, Executive, Study, Audit, Users,
                         Entity, Settings (+ SecurityNotes), ErrorPage, SignIn
 src/App.tsx             shell (top bar, rail), global shortcuts, toasts, ScreenBoundary

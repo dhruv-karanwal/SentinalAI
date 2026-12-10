@@ -27,6 +27,11 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
   documented deviation. Stats/export now pick one prompt revision (`--prompt-version`, default latest; warns on a mix), 2026-11-15.
   No protocol freeze, no held-out ingest until then.
 
+## About: system architecture canvas (2026-12-10, user's request)
+- About page section "System architecture": n8n-style node canvas of the 16 real parts (`ArchitectureFlow.tsx`,
+  `content/architecture.ts`, `lib/arch.ts` + test), one animated run on first view, Replay, tile inspector,
+  live counts from `/overview`; list below 700 px. Frontend tests 99 pass, typecheck and build clean.
+
 ## In progress: live ingestion (`phase3/wave-j-live`, 2026-12-10, user's go; pilot untouched)
 - Wazuh agent on a teammate's laptop (with their written consent) -> Wazuh manager in WSL Ubuntu ->
   `live-ingest` -> scenario `live` in the console. No ground truth: demo only, never study data.

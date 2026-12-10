@@ -826,3 +826,296 @@
     gap: var(--sp-4);
   }
 }
+
+/* ---- architecture: node canvas (ArchitectureFlow.tsx) --------------------------------------- */
+
+.ar-flow {
+  display: grid;
+  gap: var(--sp-16);
+  min-width: 0;
+}
+.ar-status {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+.ar-scroll {
+  padding: var(--sp-16) 0 var(--sp-8);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.ar-cols {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  padding-bottom: var(--sp-8);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  text-align: center;
+  color: var(--text-faint);
+}
+.ar-cols span {
+  padding: 0 var(--sp-4);
+  transition: color var(--dur-mid) var(--ease);
+}
+.ar-cols span[data-on] {
+  color: var(--text-muted);
+}
+.ar-canvas {
+  position: relative;
+}
+.ar-wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.ar-edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition:
+    stroke-dashoffset var(--dur-slow) var(--ease),
+    stroke var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease);
+}
+.ar-edge[data-drawn] {
+  stroke-dashoffset: 0;
+}
+.ar-edge[data-dashed] {
+  stroke-dasharray: 0.012 0.012;
+  stroke-dashoffset: 0;
+  opacity: 0;
+}
+.ar-edge[data-dashed][data-drawn] {
+  opacity: 1;
+}
+.ar-edge[data-dim] {
+  opacity: 0.25;
+}
+.ar-port {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.ar-packet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--sp-8);
+  height: var(--sp-8);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  offset-rotate: 0deg;
+  opacity: 0;
+  pointer-events: none;
+  animation: ar-packet var(--dur-slow) var(--ease) both;
+}
+@keyframes ar-packet {
+  0% {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+.ar-count {
+  position: absolute;
+  /* above the tiles' top edge, where the space between columns is free */
+  transform: translate(-50%, calc(-100% - var(--sp-24) - var(--sp-4)));
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--text-muted);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--dur-mid) var(--ease);
+}
+.ar-count[data-shown] {
+  opacity: 1;
+}
+
+.ar-node {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-4);
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.ar-node[data-dim] {
+  opacity: 0.4;
+}
+.ar-node:focus-visible {
+  outline: none;
+}
+.ar-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--raised);
+  color: var(--text-faint);
+  transition:
+    border-color var(--dur-mid) var(--ease),
+    color var(--dur-mid) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+.ar-node[data-kind="trigger"] .ar-tile {
+  border-radius: var(--radius-full) var(--radius-m) var(--radius-m) var(--radius-full);
+}
+.ar-node[data-kind="sub"] .ar-tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.ar-node[data-state="running"] .ar-tile {
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: 0 0 0 var(--hairline) var(--accent);
+}
+.ar-node[data-state="done"] .ar-tile {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.ar-node[data-off] .ar-tile {
+  border-style: dashed;
+  border-color: var(--border);
+  color: var(--text-faint);
+}
+.ar-node:hover .ar-tile,
+.ar-node[aria-pressed="true"] .ar-tile {
+  background: var(--selected);
+}
+.ar-node:active .ar-tile {
+  transform: scale(0.97);
+}
+.ar-node:focus-visible .ar-tile {
+  box-shadow: 0 0 0 var(--focus-w) var(--accent);
+}
+.ar-check {
+  position: absolute;
+  top: calc(-1 * var(--sp-8));
+  right: calc(-1 * var(--sp-8));
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--verified);
+  color: var(--on-accent);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--dur-mid) var(--ease),
+    transform var(--dur-mid) var(--ease);
+}
+.ar-check svg {
+  width: 12px;
+  height: 12px;
+}
+.ar-node[data-state="done"]:not([data-off]):not([data-kind="sub"]) .ar-check {
+  opacity: 1;
+  transform: none;
+}
+.ar-label {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 500;
+}
+.ar-node[data-kind="sub"] .ar-label {
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.ar-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-4);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--text-faint);
+}
+
+.ar-inspect {
+  padding: var(--sp-16);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.ar-inspect p {
+  margin: var(--sp-8) 0 0;
+  max-width: var(--measure);
+}
+.ar-inspect-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+.ar-inspect-head h3 {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 500;
+}
+.ar-inspect-head .btn {
+  margin-left: auto;
+}
+
+.ar-list {
+  display: grid;
+  gap: var(--sp-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ar-list li {
+  display: grid;
+  gap: var(--sp-4);
+}
+.ar-col {
+  font-size: var(--fs-micro);
+  color: var(--text-faint);
+}
+.ar-row {
+  position: static;
+  grid-template-columns: 16px auto minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  align-content: center;
+  gap: var(--sp-8);
+  min-height: 36px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-s);
+  text-align: left;
+}
+.ar-row .ar-meta {
+  justify-content: flex-start;
+}
+.ar-row[aria-pressed="true"] {
+  background: var(--selected);
+}

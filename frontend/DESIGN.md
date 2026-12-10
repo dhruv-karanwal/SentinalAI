@@ -219,7 +219,13 @@ Nothing in Incidents or Alerts animates beyond hover, tab change and panel enter
 Sections, with a sticky section nav and quiet scroll reveals: hero (one sentence, one supporting
 line, a live mini-view of the product fed by the API, two actions); "How it works" as a flow where
 alerts move once through the five stages and each stage expands on click; the study as an
-interactive diagram (alert source switch, the fixed agent, the four arms); the verifier demo on a
+interactive diagram (alert source switch, the fixed agent, the four arms); "System architecture" as a
+node canvas (`ArchitectureFlow.tsx`, data in `content/architecture.ts`, geometry in `lib/arch.ts`):
+every real part as a tile in eight columns, model / tools / memory attached under the agent team
+with dashed wires, one "run" on first view (column by column: running, then done with a
+`--verified` check, edges draw in, one ink packet per edge, counts from `/overview` on two edges),
+Replay, a tile opens what it does and its modules; the source that is not chosen is dashed;
+below 700 px a list in the same order; the verifier demo on a
 labelled SAMPLE line; a feature grid by category (Detect, Investigate, Respond, Govern); honest
 results status and limits; the glossary. Every number comes from the API; schematic parts are
 labelled SCHEMATIC, sample text SAMPLE. No number is invented and results never show before a real
