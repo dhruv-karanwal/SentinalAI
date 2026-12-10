@@ -48,15 +48,21 @@ class WazuhTailCollector:
         self.offset = 0
         self.lines_read = 0
         self.rejections: list[dict[str, Any]] = []
+        self.last_error: str | None = None
 
     def messages(self) -> Iterator[dict[str, Any]]:
-        if not self.path.exists():
+        try:
+            if not self.path.exists():
+                return
+            if self.path.stat().st_size < self.offset:  # rotated
+                self.offset = 0
+            with self.path.open("rb") as handle:
+                handle.seek(self.offset)
+                chunk = handle.read()
+        except OSError as exc:  # the \\wsl.localhost share drops while WSL restarts or sleeps
+            self.last_error = str(exc)[:300]
             return
-        if self.path.stat().st_size < self.offset:  # rotated
-            self.offset = 0
-        with self.path.open("rb") as handle:
-            handle.seek(self.offset)
-            chunk = handle.read()
+        self.last_error = None
         end = chunk.rfind(b"\n") + 1  # only complete lines; a partial one waits
         self.offset += end
         for raw in chunk[:end].splitlines():
@@ -100,7 +106,7 @@ def ingest_once(stores: Stores, collector: WazuhTailCollector,
         incidents = build_and_store(stores.repo, LIVE_SCENARIO, triage or TriageConfig())["incidents"]
     return {"published": published, "stored": report["stored"],
             "duplicates": report["duplicates"], "rejected_lines": len(collector.rejections),
-            "incidents": incidents}
+            "incidents": incidents, "read_error": collector.last_error}
 
 
 def add_parsers(sub: Any, default_data_dir: Path) -> None:
@@ -119,7 +125,7 @@ def dispatch(args: argparse.Namespace) -> int:
     collector = WazuhTailCollector(args.alerts_file)
     while True:
         report = ingest_once(stores, collector)
-        if report["published"] or args.once:
+        if report["published"] or report["read_error"] or args.once:
             print(json.dumps({"time": time.strftime("%H:%M:%S"), **report}), flush=True)
         if args.once:
             return 0

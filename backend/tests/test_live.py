@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from app.platform.bootstrap import open_stores
 from app.platform.live import LIVE_SCENARIO, WazuhTailCollector, ingest_once
 
@@ -59,6 +61,23 @@ def test_rotation_restarts_from_the_top(tmp_path: Path) -> None:
     assert len(list(collector.messages())) == 2
     path.write_text(_line(5), encoding="utf-8")       # Wazuh rotated the file at midnight
     assert [m["alert"]["alert_id"] for m in collector.messages()] == ["1765360800.1005"]
+
+
+def test_share_errors_skip_the_poll_and_recover(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "alerts.json"
+    path.write_text(_line(1), encoding="utf-8")
+    collector = WazuhTailCollector(path)
+    real_stat = Path.stat
+
+    def broken(self: Path, **kwargs: object) -> object:
+        raise OSError(995, "The I/O operation has been aborted")   # WSL share went away
+
+    monkeypatch.setattr(Path, "stat", broken)
+    assert list(collector.messages()) == []
+    assert collector.last_error is not None and "995" in collector.last_error
+    monkeypatch.setattr(Path, "stat", real_stat)
+    assert len(list(collector.messages())) == 1
+    assert collector.last_error is None
 
 
 def test_missing_file_yields_nothing(tmp_path: Path) -> None:

@@ -644,6 +644,9 @@ experiments/config/study.json  frozen split; variant seed, shuffled/noise refere
 - WSL stops Ubuntu when no process uses it, and the Wazuh manager stops with it (2026-12-10: agents
   could not connect). Keep a `wsl -d Ubuntu --exec sleep infinity` running while agents report. Test
   ports from another device: this laptop reaching its own LAN IP (192.168.1.3) failed while 127.0.0.1 worked.
+  Once (2026-12-10, mirrored mode) Windows refused to bind any fixed localhost port (API 8000, console
+  5173: WinError 10048 with nothing listening); `wsl --shutdown` and a restart cleared it. The Wazuh API
+  (55000) is bound to 127.0.0.1 in `api.yaml`, since mirrored mode would expose it to the Wi-Fi.
 - The CICIDS2017 MachineLearningCSV URL returns an HTML registration page,
   not the zip: check the content type of any dataset download.
 - The internet here can be slow (~100 kB/s): run downloads in the background
