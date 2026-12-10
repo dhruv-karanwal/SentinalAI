@@ -92,7 +92,9 @@ scripts/shots.mjs       DevTools-protocol screenshot runner (no dependency)
   UTC ISO with the relative time in the hover text. No placeholder data in the app. The console
   shows platform outputs only: no labels. The Study page is the one exception for study numbers: it
   renders run-level aggregates from `scores.json` (never per-case or per-alert labels), with the
-  "dev scenarios, pilot numbers, not paper results" banner.
+  "dev scenarios, pilot numbers, not paper results" banner. "Explain a case" (`CaseExplain.tsx`, below the
+  charts) reads `GET /study/runs/{id}/cases` and `.../cases/{n}/explain`: agent steps and verifier
+  decisions per case, no case kind, phase or per-case score.
 - **Restraint** (DESIGN.md 2; `lib/guard.test.ts` checks every stylesheet and inline style): no grain,
   glass / `backdrop-filter`, glow, pulse, gradient, tilt, count-up or `infinite` animation; the only shadow
   is `var(--shadow-overlay)` on floating layers; font sizes, radii, durations and easing only from tokens.

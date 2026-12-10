@@ -573,6 +573,62 @@ export interface StudyResults {
   label: string;
 }
 
+/** One case of a matched run, as GET /study/runs/{id}/cases lists it (no case kind or phase: no per-case labels). */
+export interface StudyCase {
+  index: number;
+  alerts: number | null;
+  verdicts: Record<string, string | null>;
+  status: Record<string, string | null>;
+}
+
+export interface CaseStep {
+  agent: string;
+  action: 'route' | 'call_tool' | 'note' | 'final' | 'repair' | 'unparseable' | string;
+  to?: string | null;
+  tool?: string | null;
+  arguments?: Record<string, unknown>;
+  result?: string;
+  text?: string | null;
+  alert_ids?: string[];
+  verdict?: string | null;
+  error?: string;
+}
+
+export interface CaseClaim {
+  alert_id: string | null;
+  kind: string | null;
+  field: string | null;
+  value: string | null;
+  status: 'kept' | 'dropped';
+  reason: string | null;
+}
+
+export interface CaseArm {
+  status: string | null;
+  parse_status: string | null;
+  verdict: string | null;
+  error: string | null;
+  tool_calls: number | null;
+  repairs: number | null;
+  budget_hit: string | null;
+  tokens: number;
+  agents: string[];
+  steps: CaseStep[];
+  notes: { agent: string | null; text: string | null; alert_ids: string[] }[];
+  findings: { summary: string | null; alert_ids: string[] }[];
+  citations: { alert_id: string; status: 'kept' | 'dropped' }[];
+  claims: CaseClaim[];
+  summary: string;
+}
+
+/** GET /study/runs/{id}/cases/{n}/explain: why each arm answered as it did, read from the run files. */
+export interface CaseExplanation {
+  run: { run_id: string; scenario: string | null; variant: string | null; truncation: string | null; prompt_revision: string };
+  case: { index: number; alerts: number | null };
+  arms: Record<'single' | 'graph', CaseArm>;
+  label: string;
+}
+
 export interface ExplainAnswer {
   mode: 'explain';
   status: string;
@@ -683,6 +739,10 @@ export const api = {
   search: (q: string, scenario: string | null, signal?: AbortSignal) => request<SearchResult>('GET', `/search${qs({ q, scenario })}`, undefined, signal),
   executive: (scenario: string, signal?: AbortSignal) => request<Executive>('GET', `/executive${qs({ scenario })}`, undefined, signal),
   study: (signal?: AbortSignal) => request<StudyResults>('GET', '/study/results', undefined, signal),
+  studyCases: (runId: string, signal?: AbortSignal) =>
+    request<{ cases: StudyCase[] }>('GET', `/study/runs/${encodeURIComponent(runId)}/cases`, undefined, signal),
+  explainCase: (runId: string, index: number, signal?: AbortSignal) =>
+    request<CaseExplanation>('GET', `/study/runs/${encodeURIComponent(runId)}/cases/${index}/explain`, undefined, signal),
   runs: (signal?: AbortSignal) => request<{ runs: RunRow[] }>('GET', '/runs', undefined, signal),
   users: (signal?: AbortSignal) => request<{ users: UserRow[]; password_source: string; password_source_set: boolean }>('GET', '/users', undefined, signal),
   createUser: (username: string, role: Role) => request<{ username: string; role: Role }>('POST', '/console/users', { username, role }),

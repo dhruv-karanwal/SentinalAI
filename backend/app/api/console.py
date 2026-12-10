@@ -18,6 +18,7 @@ import csv
 import io
 import json
 import os
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -31,6 +32,7 @@ from pydantic import BaseModel, Field
 from app.api.auth import Role, hash_password
 from app.intel.attack import DEFAULT_STIX, AttackKB
 from app.outputs import analytics as an
+from app.study.case_explain import CaseNotFound, explain_case, list_cases
 from app.study.revisions import run_revision
 
 NEW_PASSWORD_ENV = "SENTINEL_NEW_USER_PASSWORD"
@@ -51,6 +53,32 @@ def load_kb(extras: dict[str, Any]) -> AttackKB | None:
     return kb
 
 
+STUDY_LABEL = "dev scenarios, pilot numbers, not paper results"
+RUN_ID = re.compile(r"^matched-[A-Za-z0-9]+$")
+
+
+def _is_fake(manifest: dict[str, Any]) -> bool:
+    model = manifest.get("model") or {}
+    ids = [str(v) for v in (model.get("model_ids") or {}).values()] or [str(model.get("model_id"))]
+    return any("fake" in i.lower() for i in ids)
+
+
+def runs_root() -> Path:
+    return Path(os.environ.get(RUNS_DIR_ENV, Path(__file__).resolve().parents[3] / "data" / "processed" / "runs"))
+
+
+def shown_run(runs_dir: Path, run_id: str) -> Path | None:
+    """The run folder for an id the Study page may open: a plain ``matched-<id>`` name (no path
+    parts), inside ``runs_dir``, with a manifest, not a FakeClient run; else None."""
+    if not RUN_ID.match(run_id):
+        return None
+    d = runs_dir / run_id
+    try:
+        return None if _is_fake(json.loads((d / "manifest.json").read_text(encoding="utf-8"))) else d
+    except (OSError, ValueError):
+        return None
+
+
 def study_results(runs_dir: Path) -> dict[str, Any]:
     runs: list[dict[str, Any]] = []
     excluded_fake = 0
@@ -65,8 +93,7 @@ def study_results(runs_dir: Path) -> dict[str, Any]:
             except (OSError, ValueError):
                 continue
             model = manifest.get("model") or {}
-            ids = [str(v) for v in (model.get("model_ids") or {}).values()] or [str(model.get("model_id"))]
-            if any("fake" in i.lower() for i in ids):
+            if _is_fake(manifest):
                 excluded_fake += 1
                 continue
             if not scores_path.exists():
@@ -84,7 +111,7 @@ def study_results(runs_dir: Path) -> dict[str, Any]:
                          "note": scores.get("note"), "study_part": scores.get("study_part"),
                          "prompt_revision": run_revision(d)})
     return {"runs": runs, "excluded_fake_runs": excluded_fake, "incomplete_runs": incomplete,
-            "label": "dev scenarios, pilot numbers, not paper results"}
+            "label": STUDY_LABEL}
 
 
 def add_console_routes(app: FastAPI, repo: Any, search_index: Any, extras: dict[str, Any],
@@ -259,8 +286,24 @@ def add_console_routes(app: FastAPI, repo: Any, search_index: Any, extras: dict[
 
     @app.get("/study/results")
     def study(p: Read) -> dict[str, Any]:
-        root = Path(os.environ.get(RUNS_DIR_ENV, Path(__file__).resolve().parents[3] / "data" / "processed" / "runs"))
-        return study_results(root)
+        return study_results(runs_root())
+
+    def run_dir(run_id: str) -> Path:
+        d = shown_run(runs_root(), run_id)
+        if d is None:
+            raise HTTPException(404, "run not found")
+        return d
+
+    @app.get("/study/runs/{run_id}/cases")
+    def study_cases(p: Read, run_id: str) -> dict[str, Any]:
+        return {"run_id": run_id, "cases": list_cases(run_dir(run_id)), "label": STUDY_LABEL}
+
+    @app.get("/study/runs/{run_id}/cases/{index}/explain")
+    def study_explain(p: Read, run_id: str, index: int) -> dict[str, Any]:
+        try:
+            return {**explain_case(run_dir(run_id), index), "label": STUDY_LABEL}
+        except CaseNotFound:
+            raise HTTPException(404, "case not found") from None
 
     # ---- users (admin) ----------------------------------------------------------------------
 

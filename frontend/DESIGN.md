@@ -238,7 +238,10 @@ Offline it answers from the glossary and says so. Bottom sheet below 640 px.
   `dangerouslySetInnerHTML`, no Markdown or HTML rendering, no links made from log text;
   highlighting through `splitHighlight` and `<mark>`.
 - Platform outputs only: no labels, phases or per-case scores. Study shows run-level aggregates
-  from `scores.json` with the "dev scenarios, pilot numbers, not paper results" banner.
+  from `scores.json` with the "dev scenarios, pilot numbers, not paper results" banner. Its one
+  per-case view, "Explain a case" (`components/CaseExplain.tsx`, classes `.xai-*` in dash.css), shows
+  what the agents did (steps, notes, findings, claims kept / dropped by the verifier with the reason as
+  tag + text), never the case kind, phase or score: cases are picked by number and verdicts.
 - Numbers come from the API with thousands separators and units; times are UTC. No placeholder data.
 - The JWT lives in memory. Passwords are never typed for other users in the browser.
 - Nothing executes without an approved approval; the executor is simulated and says so.

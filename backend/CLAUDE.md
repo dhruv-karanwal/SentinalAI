@@ -22,6 +22,13 @@
   results carry `study_part`. `GET /copilot/status` (`copilot.ask`): online / offline / busy from
   `services.extras["model_probe"]` (GET `{base_url}/models`, 2 s timeout, never a chat request) and
   `MODEL_LOCK`. Tests: `tests/test_explain.py` (FakeClient only).
+- Explain a case (2026-12-10): `app/study/case_explain.py` (`list_cases`, `explain_case`) rebuilds one
+  matched case per arm from the run files only (steps, graph notes, findings, claims kept / dropped with
+  the verifier's reason, a deterministic summary sentence); kept/dropped is read from the after-verifier
+  score inputs, never recomputed. Case kind, phase and case id are left out. Routes in console.py:
+  `GET /study/runs/{run_id}/cases`, `GET /study/runs/{run_id}/cases/{index}/explain` (permission `read`;
+  `run_id` must match `matched-[A-Za-z0-9]+`, inside `SENTINEL_RUNS_DIR`, fake-model runs 404).
+  Tests: `tests/test_case_explain.py`.
 - Console support: `GET /scenarios` (`Repository.list_scenarios`, permission `read`); the copilot answer carries `claims`, `dropped_citations`, `dropped_claims` (real alert ids, never labels) next to the counts.
 - Secrets only from the environment: `SENTINEL_JWT_SECRET` (>= 32 chars), `SENTINEL_NEW_USER_PASSWORD` for `create-user`, DB/MinIO credentials. Never as CLI arguments, never in files.
 - Consumer writes in transactions of 1000 (`batch_size`); SQLite runs WAL. A per-row transaction makes a dev replay take >10 minutes.

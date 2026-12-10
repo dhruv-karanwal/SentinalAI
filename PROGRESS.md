@@ -78,6 +78,12 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
   `docs/session-notes.md`, "Prompt fix 3"), then re-gate with `--prompt-version m5-v4`. No freeze.
 
 ## Done
+- Explain agent decisions (`phase3/wave-i-xai`, 2026-12-10, user's go; pilot untouched): Study page
+  "Explain a case": per arm the agents that ran, each step in order, notes, findings, claims kept /
+  dropped with the verifier's reason, a deterministic summary sentence; read from run files only, no
+  model, no case labels. Backend 538 tests pass (6 new), mypy clean; frontend 80 tests, tsc clean,
+  build ok; builder ran over all 336 pilot case runs without error. Checked in the console 2026-12-10:
+  run and case pickers, failed-arm explanation, no overflow at 542 px, no console errors.
 - Premium console (`phase3/wave-h-premium`, 2026-11-14/15, user's go; pilot untouched): restraint
   pass (no grain / glass / glow / pulse / tilt / count-up), ink accent, Geist type, base components on
   every screen, grouped rail, Ctrl+K command palette, About as a product page, phone layouts, style
