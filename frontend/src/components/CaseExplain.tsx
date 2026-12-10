@@ -127,7 +127,7 @@ export function CaseExplain({ runs, label }: { runs: StudyRun[]; label: string }
           <select id="xai-case" className="select" value={index} onChange={(ev) => setCasePick(Number(ev.target.value))}>
             {list.map((c) => (
               <option key={c.index} value={c.index}>
-                {`Case ${c.index + 1} · ${c.alerts ?? 0} alerts · single ${c.verdicts.single ?? '-'}, graph ${c.verdicts.graph ?? '-'}`}
+                {`Case ${c.index + 1} · ${c.alerts ?? 0} alert${c.alerts === 1 ? "" : "s"} · single ${c.verdicts.single ?? '-'}, graph ${c.verdicts.graph ?? '-'}`}
               </option>
             ))}
           </select>
@@ -139,7 +139,7 @@ export function CaseExplain({ runs, label }: { runs: StudyRun[]; label: string }
       {e && (
         <>
           <p className="study-meta">
-            Case {e.case.index + 1} of {fmtInt(list.length)}: {fmtInt(e.case.alerts ?? 0)} alerts in the window. Verdicts are the agents' answers; the case truth is not shown here (the charts above score it).
+            Case {e.case.index + 1} of {fmtInt(list.length)}: {fmtInt(e.case.alerts ?? 0)} alert{e.case.alerts === 1 ? "" : "s"} in the window. Verdicts are the agents' answers; the case truth is not shown here (the charts above score it).
           </p>
           <div className="grid-12">
             {(['single', 'graph'] as const).map((a) => (
