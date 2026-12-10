@@ -31,8 +31,12 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 - Wazuh agent on a teammate's laptop (with their written consent) -> Wazuh manager in WSL Ubuntu ->
   `live-ingest` -> scenario `live` in the console. No ground truth: demo only, never study data.
 - Done: `app/platform/live.py` + CLI, 5 tests (543 passed, 4 skipped; mypy clean).
-- Next: manager install (642 MB download), WSL mirrored networking, firewall ports 1514/1515,
-  teammate's agent enrolment, end-to-end check with a few wrong-password logons.
+- Done on this laptop: wazuh-manager 4.14.11 in WSL Ubuntu (active, ports 1514/1515), enrolment
+  password on (`/var/ossec/etc/authd.pass`), user `hp` in group `wazuh`, WSL mirrored networking
+  (`~/.wslconfig`; WSL has 192.168.1.3). `live-ingest --once` on the real manager file: 63 alerts,
+  0 rejected (manager's own rootcheck 510 x60, start 502 x3; no IP, so 63 single-alert incidents).
+- Next: Windows firewall rules (admin, user runs them), teammate's agent enrolment, end-to-end check
+  with a few wrong-password logons.
 
 ## Done
 - Explain agent decisions (`phase3/wave-i-xai`, 2026-12-10, user's go; pilot untouched): Study page
