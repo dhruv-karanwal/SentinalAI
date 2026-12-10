@@ -1,13 +1,39 @@
-// The evidence for one alert: its raw log lines first (the matched span marked), then its fields,
+// The evidence for one alert: what it means in plain words first, then its raw log lines (the matched span marked), then its fields,
 // then the stored JSON behind a disclosure. Everything here is untrusted text and is rendered as
 // text nodes only.
 
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 
 import { api, can } from '../api.ts';
+import { explainAlert, type AlertExplanation } from '../lib/alertExplain.ts';
 import { useApp, useLoad } from '../hooks.ts';
 import { Icon } from '../icons.tsx';
 import { CopyButton, DetectorTag, Disclosure, ErrorState, Id, SkeletonLines, Time, TruncatedText } from './ui.tsx';
+
+/** "What this alert means": fixed rules over the alert's own fields (lib/alertExplain.ts), never the model. */
+function Meaning({ alertId, e }: { alertId: string; e: AlertExplanation }) {
+  return (
+    <section className="block" aria-labelledby={`ev-means-${alertId}`}>
+      <h3 className="block-title" id={`ev-means-${alertId}`}>
+        What this alert means <span className="tag">{e.kind}</span>
+      </h3>
+      <p>{e.what}</p>
+      <dl className="kv">
+        <dt>How serious</dt>
+        <dd>{e.serious}</dd>
+        <dt>What to check</dt>
+        <dd>{e.check}</dd>
+        {e.facts.map((f) => (
+          <Fragment key={f.label}>
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
+          </Fragment>
+        ))}
+      </dl>
+      <p className="faint">Built from this alert&rsquo;s own fields by fixed rules, not by the AI.</p>
+    </section>
+  );
+}
 
 const SEVERITY_SCALE: Record<string, string> = {
   wazuh: 'Wazuh rule level, 0-15, higher is more severe',
@@ -69,6 +95,10 @@ export function EvidencePane({
           <SkeletonLines lines={6} />
         ) : data ? (
           <>
+            <Meaning
+              alertId={alertId}
+              e={explainAlert({ detector: data.detector, rule_id: data.rule_id, rule_name: data.rule_name, severity: data.severity, raw: rec?.raw_alert })}
+            />
             <section className="block" aria-labelledby={`ev-lines-${alertId}`}>
               <h3 className="block-title" id={`ev-lines-${alertId}`}>
                 Log lines <span className="meta num">{lines.length}</span>

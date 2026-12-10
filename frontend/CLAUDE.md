@@ -42,7 +42,8 @@ src/lib/                pure logic with tests: format, virtual (windowing), bins
                         contrast (WCAG + CVD simulation + OKLab), study, explain (glossary search, whatHappened, incident labels, folded runs),
                         motion (easing, stepper), chat (reducer, focus trap, error notes, storage),
                         nav (rail groups, palette ranking), flow (About pipeline marks), live (live source:
-                        label, poll interval, new-alert count, which screens reload themselves); guard.test.ts = style guard
+                        label, poll interval, new-alert count, which screens reload themselves), alertExplain ("What this
+                        alert means": fixed rules over rule.groups and the record's fields); guard.test.ts = style guard
 src/content/            glossary.ts (the ONE glossary: Term tooltips, About, chat fallback) and about.ts
                         (pipeline stages, study question, screen guide, limits, tour stops, suggested questions)
 src/charts/             SVG charts: ChartFrame (question, legend, tooltip, hidden table), TimeBars, Bars
@@ -127,6 +128,10 @@ scripts/shots.mjs       DevTools-protocol screenshot runner (no dependency)
   work screens show "+N new · Refresh" so a selection is never yanked away. Text that says "replayed"
   on a data screen must follow `isLive`. Alerts has a "Machine (Wazuh agent)" facet and filter (`agent`) and one
   "Machine / host" column (agent name, else host IP; `machineTitle` gives both on hover) so the Rule column keeps its room.
+- **"What this alert means"** (first block of `EvidencePane`): `lib/alertExplain.ts` reads Wazuh `rule.groups`, the
+  rule id, the detector and the record's own fields (SCA check / rationale / remediation, rootcheck file, package,
+  Windows logon type and NTSTATUS code from Microsoft's 4625 tables, source IP, URL). Fixed rules, never the model;
+  missing fields are left out; unknown codes stay codes. Swept over every live and russellmitchell alert (no crash).
 - Demo mode (`sentinel.demo`, on unless set to 0), the Overview detail tab (`sentinel.overview.tab`) and
   the collapsed rail (`sentinel.rail`) are also in `localStorage`.
 

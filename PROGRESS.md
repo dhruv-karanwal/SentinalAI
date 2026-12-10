@@ -48,6 +48,8 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 - Alerts can be separated by machine: "Machine (Wazuh agent)" facet + filter, "Machine / host" column,
   CSV column (checked: Dhruv 930, teammate-laptop 515; the filter shows only teammate-laptop rows, incl.
   2 x rule 60122 Logon Failure from the wrong-password test). Backend 549 tests, frontend 84, 0 console errors.
+- Each alert explains itself in plain words ("What this alert means" in the evidence pane; fixed rules over
+  the alert's own fields, no AI). Frontend 96 tests; swept over all 1,445 live + ~45,500 russellmitchell alerts.
 - **User decision 2026-12-10: keep mirrored mode for now.** It is the leading suspect for a blue screen at 20:44 (0x9F)
   and for Windows refusing some localhost ports (CLAUDE.md gotchas). Fallback: NAT mode + portproxy
   1514/1515 (admin script) if it causes trouble again. Branch not pushed, no PR.
