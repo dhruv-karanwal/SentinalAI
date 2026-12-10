@@ -41,7 +41,9 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 - `live-ingest` survives the WSL share dropping (skips the poll, prints `read_error`); 544 backend tests.
 - Running in the user's Terminal panel: WSL keep-alive and `live-ingest`; API + console on 8000 / 5173.
 - Teammate: setup prompt shared (agent 4.14.11, manager 192.168.1.3, password sent privately); agent
-  not enrolled yet. Check with `wsl -d Ubuntu -u root /var/ossec/bin/agent_control -l`.
+  **enrolled 2026-12-10** (agent 001 `teammate-laptop`, Active): 502 alerts in the first minutes, all stored
+  by `live-ingest` (0 rejected); mostly CIS benchmark checks (SCA 19007/19008) without `agent.ip`, 17 with
+  192.168.1.7 (mirrored mode keeps the source IP). Alerts without an IP become one-alert incidents.
 - **User decision 2026-12-10: keep mirrored mode for now.** It is the leading suspect for a blue screen at 20:44 (0x9F)
   and for Windows refusing some localhost ports (CLAUDE.md gotchas). Fallback: NAT mode + portproxy
   1514/1515 (admin script) if it causes trouble again. Branch not pushed, no PR.
