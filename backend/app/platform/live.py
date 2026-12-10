@@ -103,7 +103,8 @@ def ingest_once(stores: Stores, collector: WazuhTailCollector,
     report = consume(stores.stream, stores.repo, stores.index).as_dict()
     incidents = None
     if report["stored"]:
-        incidents = build_and_store(stores.repo, LIVE_SCENARIO, triage or TriageConfig())["incidents"]
+        incidents = build_and_store(stores.repo, LIVE_SCENARIO,
+                                    triage or TriageConfig(agent_entity=True))["incidents"]
     return {"published": published, "stored": report["stored"],
             "duplicates": report["duplicates"], "rejected_lines": len(collector.rejections),
             "incidents": incidents, "read_error": collector.last_error}

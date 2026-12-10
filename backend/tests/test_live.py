@@ -93,3 +93,15 @@ def test_ingest_once_stores_alerts_and_builds_incidents(tmp_path: Path) -> None:
     assert report["stored"] == 2 and report["incidents"] >= 1
     assert {"scenario": LIVE_SCENARIO, "alerts": 2} in stores.repo.list_scenarios()
     assert ingest_once(stores, collector)["stored"] == 0   # nothing new, no rebuild
+
+
+def test_live_groups_one_agents_alerts_without_an_ip(tmp_path: Path) -> None:
+    lines = []
+    for n in (1, 2):  # SCA-style alerts: agent name, no agent.ip
+        rec = json.loads(_line(n))
+        del rec["agent"]["ip"]
+        lines.append(json.dumps(rec) + "\n")
+    path = tmp_path / "alerts.json"
+    path.write_text("".join(lines), encoding="utf-8")
+    report = ingest_once(open_stores(tmp_path / "platform"), WazuhTailCollector(path))
+    assert report["stored"] == 2 and report["incidents"] == 1

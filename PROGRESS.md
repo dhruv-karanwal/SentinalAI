@@ -43,7 +43,8 @@ Detailed evidence (command output, decisions) lives in `docs/session-notes.md`.
 - Teammate: setup prompt shared (agent 4.14.11, manager 192.168.1.3, password sent privately); agent
   **enrolled 2026-12-10** (agent 001 `teammate-laptop`, Active): 502 alerts in the first minutes, all stored
   by `live-ingest` (0 rejected); mostly CIS benchmark checks (SCA 19007/19008) without `agent.ip`, 17 with
-  192.168.1.7 (mirrored mode keeps the source IP). Alerts without an IP become one-alert incidents.
+  192.168.1.7 (mirrored mode keeps the source IP). Live triage now groups by agent name: 789 -> 4
+  incidents (teammate-laptop 489 + 26 alerts, manager 63 + 239); backend 547 tests, mypy clean.
 - **User decision 2026-12-10: keep mirrored mode for now.** It is the leading suspect for a blue screen at 20:44 (0x9F)
   and for Windows refusing some localhost ports (CLAUDE.md gotchas). Fallback: NAT mode + portproxy
   1514/1515 (admin script) if it causes trouble again. Branch not pushed, no PR.

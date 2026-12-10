@@ -73,7 +73,7 @@ from app.storage.repository import Repository
 
 DEFAULT_GAP_SECONDS = 300
 DEFAULT_MAX_SPAN_SECONDS = 3600
-ENTITY_KINDS = ("host", "ip")
+ENTITY_KINDS = ("host", "ip", "agent")
 LEVEL_ORDER = ("none", "low", "medium", "high")
 
 
@@ -83,6 +83,9 @@ class TriageConfig:
     selection: AlertSelection = field(default=DEFAULT_EVALUATION_SELECTION)
     max_span_seconds: int | None = DEFAULT_MAX_SPAN_SECONDS
     entity_gap_seconds: Mapping[str, int] = field(default_factory=dict)
+    # Wazuh agent name as an entity (live source: many agent alerts carry no IP). Off by default so the
+    # dev scenarios' incidents (B3 numbers) are unchanged.
+    agent_entity: bool = False
 
     def __post_init__(self) -> None:
         if self.gap_seconds < 1:
@@ -121,13 +124,17 @@ def _src_ip(alert: Alert) -> str | None:
     return str(value) if value not in (None, "") else None
 
 
-def entities(alert: Alert) -> list[str]:
+def entities(alert: Alert, agent: bool = False) -> list[str]:
     out = []
     if alert.host_ip is not None:
         out.append(f"host:{alert.host_ip}")
     src = _src_ip(alert)
     if src is not None:
         out.append(f"ip:{src}")
+    info = alert.raw_alert.get("agent") if agent else None
+    name = info.get("name") if isinstance(info, dict) else None
+    if isinstance(name, str) and name.strip():
+        out.append(f"agent:{name.strip()}")
     return out
 
 
@@ -136,7 +143,7 @@ def _time_key(alert: Alert) -> tuple[Any, ...]:
 
 
 def group_alerts(alerts: Iterable[Alert], gap_seconds: int,
-                 entity_gaps: Mapping[str, int] | None = None) -> list[list[Alert]]:
+                 entity_gaps: Mapping[str, int] | None = None, agent: bool = False) -> list[list[Alert]]:
     entity_gaps = entity_gaps or {}
     items = sorted(alerts, key=_time_key)
     parent = list(range(len(items)))
@@ -149,7 +156,7 @@ def group_alerts(alerts: Iterable[Alert], gap_seconds: int,
 
     by_entity: dict[str, list[int]] = {}
     for i, a in enumerate(items):
-        for e in entities(a):
+        for e in entities(a, agent):
             by_entity.setdefault(e, []).append(i)
     for entity, idx in by_entity.items():  # already time-ordered
         limit = entity_gaps.get(entity.split(":", 1)[0], gap_seconds)
@@ -246,7 +253,7 @@ def build_incidents(alerts: Iterable[Alert], scenario: str, config: TriageConfig
             excluded += 1
     out = []
     segmented: list[tuple[str, int, int, list[Alert]]] = []
-    for component in group_alerts(kept, config.gap_seconds, config.entity_gap_seconds):
+    for component in group_alerts(kept, config.gap_seconds, config.entity_gap_seconds, config.agent_entity):
         chain = incident_id(scenario, (a.alert_id for a in component)).replace("inc-", "chain-", 1)
         parts = split_by_span(component, config.max_span_seconds)
         segmented.extend((chain, k + 1, len(parts), part) for k, part in enumerate(parts))
@@ -264,7 +271,7 @@ def build_incidents(alerts: Iterable[Alert], scenario: str, config: TriageConfig
                 "entity_gap_seconds": dict(config.entity_gap_seconds),
                 "chain_id": chain, "segment": [k, n],
                 "detectors": dict(sorted(Counter(a.detector.value for a in members).items())),
-                "entities": sorted({e for a in members for e in entities(a)}),
+                "entities": sorted({e for a in members for e in entities(a, config.agent_entity)}),
                 "excluded_by_selection": excluded,
                 "timeline": [{"ts": a.timestamp.isoformat(), "alert_id": a.alert_id,
                               "detector": a.detector.value, "rule_id": a.rule_id,
